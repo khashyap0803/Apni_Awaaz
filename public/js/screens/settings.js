@@ -1,0 +1,168 @@
+// Settings: language, voice, recording, engines (and their keys), demo, reset.
+import { h, icon, toast, confirmDialog } from '../ui.js';
+import { app, go } from '../state.js';
+import { profile } from '../profile.js';
+import { api } from '../api.js';
+import { LANGUAGES, langOf } from '../data/languages.js';
+import { speak, hasDeviceVoice } from '../speech.js';
+import { t } from '../i18n.js';
+import { engineStatusList } from '../components.js';
+
+function toggle(key, title, help) {
+  const input = h('input', {
+    type: 'checkbox',
+    role: 'switch',
+    checked: profile.settings[key],
+    id: `set-${key}`,
+    onchange: () => profile.saveSettings({ [key]: input.checked }),
+  });
+  return h('label', { class: 'switch-row', for: `set-${key}` }, h('span', null, h('strong', null, title), h('span', { class: 'muted small' }, help)), input);
+}
+
+function slider(key, title, { min, max, step, fmt }) {
+  const out = h('output', null, fmt(profile.settings[key]));
+  const input = h('input', {
+    type: 'range',
+    min,
+    max,
+    step,
+    value: profile.settings[key],
+    id: `set-${key}`,
+    oninput: () => (out.textContent = fmt(Number(input.value))),
+    onchange: () => profile.saveSettings({ [key]: Number(input.value) }),
+  });
+  return h('div', { class: 'slider-row' }, h('label', { for: `set-${key}` }, h('strong', null, title), out), input);
+}
+
+export function renderSettings(root) {
+  const lang = app.lang;
+  const L = langOf(lang);
+
+  const langSelect = h(
+    'select',
+    {
+      id: 'set-lang',
+      onchange: async () => {
+        await profile.saveSettings({ lang: langSelect.value });
+        await profile.ensureStarter(langSelect.value);
+        app.setLang(langSelect.value);
+        toast(`Language: ${langOf(langSelect.value).name}`);
+        go('settings');
+      },
+    },
+    LANGUAGES.map((l) => h('option', { value: l.id, selected: l.id === lang }, `${l.native} · ${l.name}`))
+  );
+
+  const voiceNote = h('p', { class: 'muted small' });
+  hasDeviceVoice(lang).then((ok) => {
+    const cloud = api.cloudTts && L.cloudTts;
+    voiceNote.textContent = cloud
+      ? 'Speaking with the Sarvam cloud voice. Phrases you have heard are cached for offline use.'
+      : ok
+        ? `Speaking with this phone's ${L.name} voice.`
+        : `This device has no ${L.name} voice, so sentences are shown as text. Add SARVAM_API_KEY for a cloud voice, or install a ${L.name} voice in your phone settings.`;
+  });
+
+  const engines = h('div', null, engineStatusList(api.status.engines));
+  const refresh = h(
+    'button',
+    {
+      class: 'btn ghost small',
+      onclick: async () => {
+        await api.refreshStatus();
+        engines.replaceChildren(engineStatusList(api.status.engines));
+        app.refreshHeader?.();
+        toast(api.status.reachable ? 'Engine status updated' : 'Server not reachable (offline mode)');
+      },
+    },
+    icon('refresh', 16),
+    'Refresh'
+  );
+
+  const demoBtn = profile.settings.demo
+    ? h(
+        'button',
+        {
+          class: 'btn ghost',
+          onclick: async () => {
+            await profile.removeDemo();
+            toast('Demo data removed');
+            go('settings');
+          },
+        },
+        'Remove demo data'
+      )
+    : h(
+        'button',
+        {
+          class: 'btn ghost',
+          onclick: async () => {
+            await profile.loadDemo();
+            toast('Demo profile loaded (Telugu + Hindi)');
+            go('home');
+          },
+        },
+        icon('sparkles', 18),
+        'Load demo profile'
+      );
+
+  root.append(
+    h(
+      'section',
+      { class: 'settings' },
+      h('h1', null, t('settings')),
+      h('div', { class: 'card' }, h('h2', null, 'Language'), h('label', { for: 'set-lang' }, 'Speaking language'), langSelect),
+      h(
+        'div',
+        { class: 'card' },
+        h('h2', null, 'Voice'),
+        slider('rate', 'Speaking speed', { min: 0.6, max: 1.3, step: 0.05, fmt: (v) => `${v.toFixed(2)}×` }),
+        h('button', { class: 'btn ghost small', onclick: () => speak(profile.phrasesFor(lang)[0]?.text || 'Hello', lang, { rate: profile.settings.rate, cloud: profile.settings.cloudVoice }) }, icon('speaker', 16), 'Test voice'),
+        voiceNote,
+        toggle('cloudVoice', 'Use cloud voice', 'Clearer Indian-language voice when SARVAM_API_KEY is set.')
+      ),
+      h(
+        'div',
+        { class: 'card' },
+        h('h2', null, 'Listening'),
+        slider('pauseMs', 'Wait before stopping', { min: 1200, max: 5000, step: 100, fmt: (v) => `${(v / 1000).toFixed(1)} s pause` }),
+        slider('repsPerPhrase', 'Recordings per phrase when teaching', { min: 1, max: 3, step: 1, fmt: (v) => `${v}×` }),
+        toggle('voiceConfirm', 'Answer yes / no by voice', 'After reading a guess back, listen for "avunu", "haan" or "yes".'),
+        toggle('browserAsr', 'Use browser speech recognition', 'Free, no key. Used when no cloud speech key is set.'),
+        toggle('keepAudio', 'Keep recordings for family review', 'Stored only on this phone.')
+      ),
+      h('div', { class: 'card' }, h('div', { class: 'section-head' }, h('h2', null, 'Engines'), refresh), engines, h('p', { class: 'muted small' }, 'Cloud engines switch on when their keys are in the server .env file (see README). Without keys, Apni Awaaz runs on-device.')),
+      h('div', { class: 'card' }, h('h2', null, 'Demo'), h('p', { class: 'muted small' }, 'Sample "what speech AI heard" history in Telugu and Hindi, so anyone can try it without recording.'), demoBtn),
+      h(
+        'div',
+        { class: 'card' },
+        h('h2', null, 'Privacy'),
+        h(
+          'p',
+          { class: 'small' },
+          'Your recordings, voice profile and history are stored only in this browser. Audio is sent to the server only when a cloud speech key is set, to be transcribed, and is not stored there.'
+        ),
+        profile.persistent ? null : h('p', { class: 'small danger-text' }, 'This browser is blocking storage: your profile will be lost when you close the tab.')
+      ),
+      h(
+        'div',
+        { class: 'card danger-zone' },
+        h('h2', null, 'Reset'),
+        h(
+          'button',
+          {
+            class: 'btn danger',
+            onclick: async () => {
+              if (!(await confirmDialog('Delete all phrases, recordings and history from this phone? This cannot be undone.', { ok: 'Delete everything', danger: true }))) return;
+              await profile.resetAll();
+              go('welcome');
+            },
+          },
+          icon('trash', 18),
+          'Delete everything'
+        )
+      ),
+      h('p', { class: 'muted small center' }, `Apni Awaaz v${api.status.version || '1.0.0'} · Team VoIP – Voice of India Protocol`)
+    )
+  );
+}
