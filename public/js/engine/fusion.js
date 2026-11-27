@@ -88,7 +88,14 @@ export function fuse({ phrases, acoustic = null, text = null, llm = null }) {
   }
   const list = [...cands.values()].sort((a, b) => b.score - a.score).slice(0, 6);
   const top = list[0];
-  const margin = top ? top.score - (list[1]?.score || 0) : 0;
-  const confidence = top ? Math.max(0, Math.min(1, top.score * 0.75 + margin * 0.5)) : 0;
+  let confidence = 0;
+  if (top && top.score > 0) {
+    // High only when the best guess is strong AND clearly ahead of the next one.
+    const lead = Math.min(1, (top.score - (list[1]?.score || 0)) / top.score);
+    confidence = top.score * (0.55 + 0.45 * lead);
+    // One engine alone is never fully trusted.
+    if (active.length === 1) confidence *= 0.9;
+    confidence = Math.max(0, Math.min(1, confidence));
+  }
   return { candidates: list, confidence, bucket: confidenceBucket(confidence), active, tops };
 }
