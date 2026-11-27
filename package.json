@@ -1,0 +1,16 @@
+{
+  "name": "apni-awaaz",
+  "version": "1.0.0",
+  "description": "Voice AI that learns your voice: personalised speech understanding for Indians whose speech standard AI cannot understand, in 13 Indian languages.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "test": "node --test"
+  }
+}
