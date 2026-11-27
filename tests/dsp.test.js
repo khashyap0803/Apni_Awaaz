@@ -1,0 +1,82 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { fft, mfcc, resample, analyzeSignal, qualityCheck, extractFeatures, SR } from '../public/js/audio/dsp.js';
+import { dtw } from '../public/js/audio/dtw.js';
+import { encodeWav, decodeWav } from '../public/js/audio/wav.js';
+import { word } from './helpers/synth.js';
+
+test('fft finds the frequency of a pure tone', () => {
+  const n = 512;
+  const re = new Float64Array(n);
+  const im = new Float64Array(n);
+  for (let i = 0; i < n; i++) re[i] = Math.sin((2 * Math.PI * 32 * i) / n);
+  fft(re, im);
+  let best = 0;
+  for (let k = 1; k < n / 2; k++) if (Math.hypot(re[k], im[k]) > Math.hypot(re[best], im[best])) best = k;
+  assert.equal(best, 32);
+});
+
+test('resample 48 kHz -> 16 kHz keeps a 1 kHz tone and its length', () => {
+  const sr = 48000;
+  const x = new Float32Array(sr);
+  for (let i = 0; i < sr; i++) x[i] = Math.sin((2 * Math.PI * 1000 * i) / sr);
+  const y = resample(x, sr, SR);
+  assert.ok(Math.abs(y.length - SR) <= 1);
+  let zc = 0;
+  for (let i = 1; i < y.length; i++) if (y[i - 1] < 0 && y[i] >= 0) zc++;
+  assert.ok(Math.abs(zc - 1000) < 5, `zero crossings ${zc}`);
+});
+
+test('mfcc returns 26-dim normalised frames at 10 ms', () => {
+  const x = word(['a', 'i', 'u']);
+  const f = mfcc(x);
+  assert.equal(f.dims, 26);
+  assert.ok(Math.abs(f.frames - Math.floor((x.length - 400) / 160) - 1) === 0);
+  assert.ok(f.data.every(Number.isFinite));
+});
+
+test('voice activity finds speech and trims silence', () => {
+  const x = word(['a', 'u'], { pad: 0.5 });
+  const a = analyzeSignal(x);
+  assert.equal(qualityCheck(a), 'ok');
+  assert.ok(a.start > 0.25 * SR && a.end < x.length - 0.25 * SR, `start ${a.start} end ${a.end}`);
+  assert.ok(a.speechMs > 200);
+});
+
+test('silence is reported as silence', () => {
+  const x = new Float32Array(SR);
+  for (let i = 0; i < x.length; i++) x[i] = (Math.random() * 2 - 1) * 0.0005;
+  assert.equal(qualityCheck(analyzeSignal(x)), 'silence');
+});
+
+test('DTW matches a slowed, noisy, lower-pitched repeat to the right word', () => {
+  const vocab = {
+    water: ['a', 'i', 'u'],
+    medicine: ['u', 'a', 'i'],
+    pain: ['i', 'e', 'a'],
+    yes: ['o', 'u'],
+    son: ['e', 'o', 'i'],
+  };
+  const templates = Object.entries(vocab).map(([id, seq], k) => ({ id, feat: extractFeatures(word(seq, { seed: k + 1 })).feat }));
+  for (const [id, seq] of Object.entries(vocab)) {
+    // Same "speaker" saying it 1.6x slower, a little lower, with more noise.
+    const query = extractFeatures(word(seq, { stretch: 1.6, f0: 125, noise: 0.01, seed: 99 })).feat;
+    const ranked = templates.map((t) => ({ id: t.id, d: dtw(query, t.feat) })).sort((x, y) => x.d - y.d);
+    assert.equal(ranked[0].id, id, `expected ${id}, got ${ranked.map((r) => `${r.id}:${r.d.toFixed(2)}`).join(' ')}`);
+  }
+});
+
+test('DTW distance is zero for identical input and symmetric-ish', () => {
+  const f = extractFeatures(word(['a', 'i'])).feat;
+  assert.equal(dtw(f, f), 0);
+  const g = extractFeatures(word(['u', 'o'])).feat;
+  assert.ok(Math.abs(dtw(f, g) - dtw(g, f)) < 0.25 * dtw(f, g));
+});
+
+test('WAV encode/decode round trip', () => {
+  const x = word(['a']);
+  const back = decodeWav(encodeWav(x, SR));
+  assert.equal(back.sampleRate, SR);
+  assert.equal(back.samples.length, x.length);
+  for (let i = 0; i < x.length; i += 97) assert.ok(Math.abs(back.samples[i] - x[i]) < 1e-3);
+});

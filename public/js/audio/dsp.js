@@ -1,0 +1,356 @@
+// On-device speech features, written from scratch (no libraries):
+// resampling, voice-activity trimming, FFT, mel filterbank and MFCC + deltas.
+// Runs in the browser and in Node (used by the tests).
+
+export const SR = 16000;
+
+export const FEATURE_CONFIG = Object.freeze({
+  sampleRate: SR,
+  frameLen: 400, // 25 ms
+  hop: 160, // 10 ms
+  nfft: 512,
+  nMels: 26,
+  nCeps: 13,
+  preEmphasis: 0.97,
+  lifter: 22,
+  fmin: 60,
+  fmax: 7600,
+  deltaWin: 2,
+});
+
+// ---------- Resampling ----------
+
+function blackmanSinc(fc, taps) {
+  const h = new Float64Array(taps);
+  const M = taps - 1;
+  let sum = 0;
+  for (let n = 0; n < taps; n++) {
+    const k = n - M / 2;
+    const sinc = k === 0 ? 2 * fc : Math.sin(2 * Math.PI * fc * k) / (Math.PI * k);
+    const w = 0.42 - 0.5 * Math.cos((2 * Math.PI * n) / M) + 0.08 * Math.cos((4 * Math.PI * n) / M);
+    h[n] = sinc * w;
+    sum += h[n];
+  }
+  for (let n = 0; n < taps; n++) h[n] /= sum;
+  return h;
+}
+
+// Anti-aliased resampling: low-pass FIR evaluated only where output samples land.
+export function resample(input, fromRate, toRate = SR) {
+  if (fromRate === toRate) return Float32Array.from(input);
+  const ratio = fromRate / toRate;
+  const outLen = Math.max(0, Math.floor(input.length / ratio));
+  const out = new Float32Array(outLen);
+  const taps = 63;
+  const half = (taps - 1) / 2;
+  const h = ratio > 1 ? blackmanSinc((0.5 / ratio) * 0.92, taps) : null;
+  const filtered = (j) => {
+    if (!h) return j >= 0 && j < input.length ? input[j] : 0;
+    let acc = 0;
+    for (let n = 0; n < taps; n++) {
+      const idx = j + half - n;
+      if (idx >= 0 && idx < input.length) acc += h[n] * input[idx];
+    }
+    return acc;
+  };
+  for (let i = 0; i < outLen; i++) {
+    const pos = i * ratio;
+    const i0 = Math.floor(pos);
+    const frac = pos - i0;
+    const a = filtered(i0);
+    out[i] = frac > 1e-6 ? a + (filtered(i0 + 1) - a) * frac : a;
+  }
+  return out;
+}
+
+// ---------- Signal analysis: levels, voice activity, quality ----------
+
+export function rmsDb(block) {
+  let e = 0;
+  for (let i = 0; i < block.length; i++) e += block[i] * block[i];
+  return 10 * Math.log10(e / Math.max(1, block.length) + 1e-12);
+}
+
+// Finds where speech starts and ends, and measures noise, loudness and clipping.
+export function analyzeSignal(x, sr = SR) {
+  const win = Math.round(0.02 * sr);
+  const hop = Math.round(0.01 * sr);
+  const n = x.length < win ? 1 : 1 + Math.floor((x.length - win) / hop);
+  const db = new Float32Array(n);
+  let clipped = 0;
+  for (let i = 0; i < x.length; i++) if (Math.abs(x[i]) >= 0.98) clipped++;
+  for (let f = 0; f < n; f++) {
+    const o = f * hop;
+    const end = Math.min(x.length, o + win);
+    let e = 0;
+    for (let i = o; i < end; i++) e += x[i] * x[i];
+    db[f] = 10 * Math.log10(e / Math.max(1, end - o) + 1e-12);
+  }
+  const sorted = Array.from(db).sort((a, b) => a - b);
+  const pct = (p) => sorted[Math.min(sorted.length - 1, Math.floor(p * (sorted.length - 1)))];
+  const noiseDb = pct(0.1);
+  const peakDb = pct(0.97);
+  const threshold = Math.max(noiseDb + Math.max(6, (peakDb - noiseDb) * 0.3), -62);
+
+  let first = -1;
+  let last = -1;
+  let speechFrames = 0;
+  for (let f = 0; f < n; f++) {
+    // 3-frame median smooths out clicks.
+    const a = db[Math.max(0, f - 1)];
+    const b = db[f];
+    const c = db[Math.min(n - 1, f + 1)];
+    const med = Math.max(Math.min(a, b), Math.min(Math.max(a, b), c));
+    if (med > threshold) {
+      if (first < 0) first = f;
+      last = f;
+      speechFrames++;
+    }
+  }
+  let start = 0;
+  let end = x.length;
+  if (first >= 0) {
+    start = Math.max(0, first * hop - Math.round(0.12 * sr));
+    end = Math.min(x.length, last * hop + win + Math.round(0.15 * sr));
+  }
+  return {
+    noiseDb,
+    peakDb,
+    snrDb: peakDb - noiseDb,
+    speechMs: (speechFrames * hop * 1000) / sr,
+    clippedRatio: clipped / Math.max(1, x.length),
+    start,
+    end,
+    durationMs: (x.length * 1000) / sr,
+  };
+}
+
+// 'ok' | 'silence' | 'loud' | 'noisy'
+export function qualityCheck(a) {
+  if (a.speechMs < 180 || a.peakDb < -55) return 'silence';
+  if (a.clippedRatio > 0.01) return 'loud';
+  if (a.snrDb < 8 && a.noiseDb > -42) return 'noisy';
+  return 'ok';
+}
+
+// ---------- FFT ----------
+
+const fftCache = new Map();
+function fftTables(n) {
+  let t = fftCache.get(n);
+  if (t) return t;
+  const levels = Math.log2(n);
+  if (!Number.isInteger(levels)) throw new Error('FFT size must be a power of two');
+  const rev = new Uint32Array(n);
+  for (let i = 0; i < n; i++) {
+    let r = 0;
+    for (let b = 0; b < levels; b++) r |= ((i >>> b) & 1) << (levels - 1 - b);
+    rev[i] = r;
+  }
+  const cos = new Float64Array(n / 2);
+  const sin = new Float64Array(n / 2);
+  for (let i = 0; i < n / 2; i++) {
+    cos[i] = Math.cos((2 * Math.PI * i) / n);
+    sin[i] = Math.sin((2 * Math.PI * i) / n);
+  }
+  t = { rev, cos, sin };
+  fftCache.set(n, t);
+  return t;
+}
+
+// In-place iterative radix-2 Cooley-Tukey FFT.
+export function fft(re, im) {
+  const n = re.length;
+  const { rev, cos, sin } = fftTables(n);
+  for (let i = 0; i < n; i++) {
+    const j = rev[i];
+    if (j > i) {
+      let t = re[i];
+      re[i] = re[j];
+      re[j] = t;
+      t = im[i];
+      im[i] = im[j];
+      im[j] = t;
+    }
+  }
+  for (let size = 2; size <= n; size <<= 1) {
+    const half = size >>> 1;
+    const step = n / size;
+    for (let start = 0; start < n; start += size) {
+      for (let k = 0; k < half; k++) {
+        const wr = cos[k * step];
+        const wi = -sin[k * step];
+        const a = start + k;
+        const b = a + half;
+        const xr = re[b] * wr - im[b] * wi;
+        const xi = re[b] * wi + im[b] * wr;
+        re[b] = re[a] - xr;
+        im[b] = im[a] - xi;
+        re[a] += xr;
+        im[a] += xi;
+      }
+    }
+  }
+}
+
+// ---------- Mel filterbank + DCT ----------
+
+const hzToMel = (f) => 2595 * Math.log10(1 + f / 700);
+const melToHz = (m) => 700 * (10 ** (m / 2595) - 1);
+
+export function melFilterbank(nMels, nfft, sr, fmin, fmax) {
+  const nBins = nfft / 2 + 1;
+  const mMin = hzToMel(fmin);
+  const mMax = hzToMel(fmax);
+  const bins = [];
+  for (let i = 0; i < nMels + 2; i++) bins.push((melToHz(mMin + ((mMax - mMin) * i) / (nMels + 1)) * nfft) / sr);
+  const filters = [];
+  for (let m = 1; m <= nMels; m++) {
+    const l = bins[m - 1];
+    const c = bins[m];
+    const r = bins[m + 1];
+    const start = Math.max(0, Math.floor(l));
+    const end = Math.min(nBins - 1, Math.ceil(r));
+    const w = new Float64Array(end - start + 1);
+    for (let k = start; k <= end; k++) {
+      let v = 0;
+      if (k > l && k <= c) v = (k - l) / (c - l);
+      else if (k > c && k < r) v = (r - k) / (r - c);
+      w[k - start] = Math.max(0, v);
+    }
+    filters.push({ start, w });
+  }
+  return filters;
+}
+
+function dctMatrix(nCeps, nMels) {
+  const M = new Float64Array(nCeps * nMels);
+  for (let i = 0; i < nCeps; i++) {
+    const s = i === 0 ? Math.sqrt(1 / nMels) : Math.sqrt(2 / nMels);
+    for (let j = 0; j < nMels; j++) M[i * nMels + j] = s * Math.cos((Math.PI * i * (j + 0.5)) / nMels);
+  }
+  return M;
+}
+
+const setupCache = new Map();
+function setup(cfg) {
+  const key = JSON.stringify(cfg);
+  let s = setupCache.get(key);
+  if (s) return s;
+  const window = new Float64Array(cfg.frameLen);
+  for (let i = 0; i < cfg.frameLen; i++) window[i] = 0.54 - 0.46 * Math.cos((2 * Math.PI * i) / (cfg.frameLen - 1));
+  const lift = new Float64Array(cfg.nCeps);
+  for (let i = 0; i < cfg.nCeps; i++) lift[i] = 1 + (cfg.lifter / 2) * Math.sin((Math.PI * i) / cfg.lifter);
+  s = {
+    window,
+    lift,
+    filters: melFilterbank(cfg.nMels, cfg.nfft, cfg.sampleRate, cfg.fmin, Math.min(cfg.fmax, cfg.sampleRate / 2)),
+    dct: dctMatrix(cfg.nCeps, cfg.nMels),
+  };
+  setupCache.set(key, s);
+  return s;
+}
+
+// ---------- MFCC ----------
+
+function appendDeltas(base, T, D, N) {
+  const out = new Float32Array(T * D * 2);
+  let denom = 0;
+  for (let n = 1; n <= N; n++) denom += 2 * n * n;
+  for (let t = 0; t < T; t++) {
+    for (let d = 0; d < D; d++) {
+      out[t * 2 * D + d] = base[t * D + d];
+      let acc = 0;
+      for (let n = 1; n <= N; n++) {
+        const tp = Math.min(T - 1, t + n);
+        const tm = Math.max(0, t - n);
+        acc += n * (base[tp * D + d] - base[tm * D + d]);
+      }
+      out[t * 2 * D + D + d] = acc / denom;
+    }
+  }
+  return out;
+}
+
+// Per-utterance mean and variance normalisation: removes the microphone and room "colour".
+export function cmvn(data, T, D) {
+  for (let d = 0; d < D; d++) {
+    let mean = 0;
+    for (let t = 0; t < T; t++) mean += data[t * D + d];
+    mean /= T;
+    let v = 0;
+    for (let t = 0; t < T; t++) {
+      const x = data[t * D + d] - mean;
+      v += x * x;
+    }
+    const sd = Math.max(Math.sqrt(v / T), 1e-2);
+    for (let t = 0; t < T; t++) data[t * D + d] = (data[t * D + d] - mean) / sd;
+  }
+  return data;
+}
+
+// Returns { data: Float32Array(frames * dims), frames, dims } with 13 cepstra + 13 deltas.
+export function mfcc(samples, cfg = FEATURE_CONFIG) {
+  const { frameLen, hop, nfft, nCeps, nMels, preEmphasis } = cfg;
+  const s = setup(cfg);
+  const len = samples.length;
+  const frames = len < frameLen ? 1 : 1 + Math.floor((len - frameLen) / hop);
+  const base = new Float32Array(frames * nCeps);
+  const re = new Float64Array(nfft);
+  const im = new Float64Array(nfft);
+  const mel = new Float64Array(nMels);
+  for (let f = 0; f < frames; f++) {
+    const off = f * hop;
+    re.fill(0);
+    im.fill(0);
+    let energy = 0;
+    for (let i = 0; i < frameLen; i++) {
+      const idx = off + i;
+      const x = idx < len ? samples[idx] - (idx > 0 ? preEmphasis * samples[idx - 1] : 0) : 0;
+      energy += x * x;
+      re[i] = x * s.window[i];
+    }
+    fft(re, im);
+    for (let m = 0; m < nMels; m++) {
+      const { start, w } = s.filters[m];
+      let acc = 0;
+      for (let k = 0; k < w.length; k++) {
+        const b = start + k;
+        acc += w[k] * (re[b] * re[b] + im[b] * im[b]);
+      }
+      mel[m] = Math.log(acc / nfft + 1e-10);
+    }
+    for (let c = 0; c < nCeps; c++) {
+      let acc = 0;
+      for (let m = 0; m < nMels; m++) acc += s.dct[c * nMels + m] * mel[m];
+      base[f * nCeps + c] = acc * s.lift[c];
+    }
+    base[f * nCeps] = Math.log(energy + 1e-10); // c0 -> log energy
+  }
+  const data = appendDeltas(base, frames, nCeps, cfg.deltaWin);
+  cmvn(data, frames, nCeps * 2);
+  return { data, frames, dims: nCeps * 2 };
+}
+
+// Averages k consecutive frames (10 ms -> 20 ms) to make matching 4x faster.
+export function poolFrames(feat, k = 2) {
+  if (k <= 1 || feat.frames < k * 2) return feat;
+  const T = Math.floor(feat.frames / k);
+  const D = feat.dims;
+  const out = new Float32Array(T * D);
+  for (let t = 0; t < T; t++) {
+    for (let j = 0; j < k; j++) {
+      const src = (t * k + j) * D;
+      for (let d = 0; d < D; d++) out[t * D + d] += feat.data[src + d] / k;
+    }
+  }
+  return { data: out, frames: T, dims: D };
+}
+
+// Full pipeline used everywhere: trim silence, then features ready for matching.
+export function extractFeatures(samples, sr = SR) {
+  const analysis = analyzeSignal(samples, sr);
+  const trimmed = samples.subarray(analysis.start, analysis.end);
+  const feat = poolFrames(mfcc(trimmed), 2);
+  return { feat, analysis, trimmed };
+}

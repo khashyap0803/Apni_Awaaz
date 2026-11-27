@@ -1,0 +1,97 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { transliterate, fold, toMatchKey } from '../public/js/engine/translit.js';
+import { textSimilarity, scoreTranscript, detectYesNo, levenshtein } from '../public/js/engine/textmatch.js';
+import { fuse, textPosterior } from '../public/js/engine/fusion.js';
+import { rankPhrases, acousticPosterior, calibrate } from '../public/js/engine/acoustic.js';
+import { extractFeatures } from '../public/js/audio/dsp.js';
+import { word } from './helpers/synth.js';
+
+test('transliterates Telugu, Hindi, Tamil and Bengali to rough Latin', () => {
+  assert.equal(transliterate('నాకు నీళ్ళు కావాలి'), 'naaku niillu kaavaali');
+  assert.equal(transliterate('मुझे पानी चाहिए'), 'mujhe paanii chaahie');
+  assert.equal(transliterate('राम'), 'raam'); // Hindi drops the final inherent "a"
+  assert.equal(transliterate('தண்ணீர்'), 'tanniir');
+  assert.equal(transliterate('জল'), 'jala');
+});
+
+test('folding makes spelling variants equal', () => {
+  assert.equal(fold('Naaku neellu kaavali'), fold('naku nillu kavaali'));
+  assert.equal(toMatchKey('नहीं'), toMatchKey('nahin'));
+  assert.equal(toMatchKey('హాయ్ Ramesh!'), toMatchKey('haay ramesh'));
+});
+
+test('text similarity works across scripts', () => {
+  assert.ok(textSimilarity('నాకు నీళ్ళు కావాలి', 'Naaku neellu kaavali') > 0.9);
+  assert.ok(textSimilarity('neel kaval', 'Naaku neellu kaavali') > textSimilarity('neel kaval', 'Mandula time ayyindi'));
+  assert.equal(levenshtein('kitten', 'sitting'), 3);
+});
+
+test('history beats generic matching: "pani chai" means water for this user', () => {
+  const phrases = [
+    { id: 'hi:water', text: 'मुझे पानी चाहिए', roman: 'Mujhe paani chahiye' },
+    { id: 'hi:tea', text: 'मुझे चाय चाहिए', roman: 'Mujhe chai chahiye' },
+  ];
+  const examples = [{ phraseId: 'hi:water', heard: 'pani chai' }];
+  const scored = scoreTranscript('paani chai', phrases, examples);
+  assert.equal(scored[0].phraseId, 'hi:water');
+  assert.equal(scored[0].via, 'history');
+});
+
+test('yes/no detection in several languages', () => {
+  const yes = ['avunu', 'అవును', 'haan', 'हाँ', 'yes'];
+  const no = ['kaadu', 'కాదు', 'nahin', 'नहीं', 'no'];
+  assert.equal(detectYesNo('అవును', yes, no), 'yes');
+  assert.equal(detectYesNo('नहीं', yes, no), 'no');
+  assert.equal(detectYesNo('haan ji', yes, no), 'yes');
+  assert.equal(detectYesNo('no', yes, no), 'no');
+  assert.equal(detectYesNo('something else', yes, no), null);
+});
+
+test('fusion: agreeing engines give high confidence', () => {
+  const phrases = new Map([
+    ['te:water', { id: 'te:water', text: 'నాకు నీళ్ళు కావాలి' }],
+    ['te:pain', { id: 'te:pain', text: 'నొప్పిగా ఉంది' }],
+  ]);
+  const acoustic = { list: [{ phraseId: 'te:water', p: 0.8 }, { phraseId: 'te:pain', p: 0.15 }] };
+  const text = textPosterior([{ phraseId: 'te:water', score: 0.9 }, { phraseId: 'te:pain', score: 0.3 }]);
+  const llm = { best_guess: 'నాకు నీళ్ళు కావాలి', alternatives: [], confidence: 0.9, matched_phrase_id: 'te:water' };
+  const out = fuse({ phrases, acoustic, text, llm });
+  assert.equal(out.candidates[0].phraseId, 'te:water');
+  assert.equal(out.bucket, 'high');
+  assert.deepEqual(out.active, ['acoustic', 'text', 'llm']);
+});
+
+test('fusion: an untaught sentence from the LLM becomes a free candidate', () => {
+  const phrases = new Map([['en:water', { id: 'en:water', text: 'I want water' }]]);
+  const llm = { best_guess: 'Please open the window', alternatives: ['Please close the door'], confidence: 0.7, matched_phrase_id: null };
+  const out = fuse({ phrases, llm });
+  assert.equal(out.candidates[0].free, true);
+  assert.equal(out.candidates[0].text, 'Please open the window');
+});
+
+test('fusion with nothing gives no candidates', () => {
+  const out = fuse({ phrases: new Map() });
+  assert.equal(out.candidates.length, 0);
+  assert.equal(out.confidence, 0);
+});
+
+test('acoustic engine + calibration on synthetic voices', async () => {
+  const vocab = { water: ['a', 'i', 'u'], pain: ['i', 'e', 'a'], yes: ['o', 'u'], no: ['a', 'o'] };
+  const templates = [];
+  let seed = 1;
+  for (const [id, seq] of Object.entries(vocab)) {
+    for (const stretch of [1, 1.25]) templates.push({ phraseId: id, feat: extractFeatures(word(seq, { stretch, seed: seed++ })).feat });
+  }
+  const calib = await calibrate(templates);
+  assert.equal(calib.selfAccuracy, 1);
+  assert.ok(calib.intra < calib.inter);
+  const q = extractFeatures(word(vocab.pain, { stretch: 1.4, f0: 130, noise: 0.008, seed: 77 })).feat;
+  const post = acousticPosterior(rankPhrases(q, templates), calib);
+  assert.equal(post.list[0].phraseId, 'pain');
+  assert.ok(post.confidence > 0.6, `confidence ${post.confidence}`);
+  // A sound that was never taught should not be confidently matched.
+  const unknown = extractFeatures(word(['e', 'e', 'e', 'u', 'i', 'e'], { seed: 5 })).feat;
+  const post2 = acousticPosterior(rankPhrases(unknown, templates), calib);
+  assert.ok(post2.inVocab < post.inVocab);
+});

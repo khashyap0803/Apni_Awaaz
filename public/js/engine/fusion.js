@@ -1,0 +1,94 @@
+// Combines the three engines into one ranked list with a confidence:
+//   acoustic - this user's own sounds (on-device, always on)
+//   text     - speech-to-text compared with this user's past transcripts
+//   llm      - "what did they most likely mean?" (cloud, optional)
+import { textSimilarity } from './textmatch.js';
+
+export const WEIGHTS = { acoustic: 0.5, text: 0.3, llm: 0.45 };
+
+// Similarities -> probabilities, scaled by how strong the best match is.
+export function textPosterior(scored, { temperature = 0.06 } = {}) {
+  if (!scored?.length) return null;
+  const s0 = scored[0].score;
+  const w = scored.map((s) => Math.exp((s.score - s0) / temperature));
+  const sum = w.reduce((a, b) => a + b, 0);
+  const strength = Math.max(0, Math.min(1, (s0 - 0.35) / 0.5));
+  return { list: scored.map((s, i) => ({ ...s, p: (w[i] / sum) * strength })), strength };
+}
+
+export function confidenceBucket(c) {
+  if (c >= 0.7) return 'high';
+  if (c >= 0.45) return 'medium';
+  return 'low';
+}
+
+// phrases: Map(id -> { id, text, ... }); acoustic/text: posteriors; llm: sanitized LLM result.
+export function fuse({ phrases, acoustic = null, text = null, llm = null }) {
+  const cands = new Map();
+  const phraseCand = (id) => {
+    const p = phrases.get(id);
+    if (!p) return null;
+    if (!cands.has(id)) cands.set(id, { key: id, phraseId: id, text: p.text, phrase: p, parts: {} });
+    return cands.get(id);
+  };
+  const freeCand = (sentence) => {
+    const key = `free:${sentence.toLowerCase()}`;
+    if (!cands.has(key)) cands.set(key, { key, phraseId: null, text: sentence, phrase: null, free: true, parts: {} });
+    return cands.get(key);
+  };
+
+  const active = [];
+  const tops = {};
+  if (acoustic?.list?.length) {
+    active.push('acoustic');
+    for (const r of acoustic.list.slice(0, 6)) {
+      const c = phraseCand(r.phraseId);
+      if (c) c.parts.acoustic = r.p;
+    }
+    if (acoustic.list[0].p > 0.2) tops.acoustic = acoustic.list[0].phraseId;
+  }
+  if (text?.list?.length) {
+    active.push('text');
+    for (const r of text.list.slice(0, 6)) {
+      const c = phraseCand(r.phraseId);
+      if (c) c.parts.text = r.p;
+    }
+    if (text.strength > 0.3) tops.text = text.list[0].phraseId;
+  }
+  if (llm?.best_guess) {
+    active.push('llm');
+    const place = (sentence, score, preferId) => {
+      let c = preferId ? phraseCand(preferId) : null;
+      if (!c) {
+        let bestId = null;
+        let bestSim = 0;
+        for (const p of phrases.values()) {
+          const s = textSimilarity(sentence, p.text);
+          if (s > bestSim) {
+            bestSim = s;
+            bestId = p.id;
+          }
+        }
+        c = bestSim >= 0.88 ? phraseCand(bestId) : freeCand(sentence);
+      }
+      c.parts.llm = Math.max(c.parts.llm || 0, score);
+      return c;
+    };
+    tops.llm = place(llm.best_guess, llm.confidence, llm.matched_phrase_id).key;
+    for (const alt of llm.alternatives || []) place(alt, llm.confidence * 0.3);
+  }
+
+  const wsum = active.reduce((s, k) => s + WEIGHTS[k], 0);
+  for (const c of cands.values()) {
+    let s = 0;
+    for (const k of active) s += WEIGHTS[k] * (c.parts[k] || 0);
+    c.score = wsum ? s / wsum : 0;
+    c.agree = Object.values(tops).filter((k) => k === c.key).length;
+    if (c.agree >= 2) c.score = Math.min(1, c.score + 0.1 * (c.agree - 1));
+  }
+  const list = [...cands.values()].sort((a, b) => b.score - a.score).slice(0, 6);
+  const top = list[0];
+  const margin = top ? top.score - (list[1]?.score || 0) : 0;
+  const confidence = top ? Math.max(0, Math.min(1, top.score * 0.75 + margin * 0.5)) : 0;
+  return { candidates: list, confidence, bucket: confidenceBucket(confidence), active, tops };
+}
