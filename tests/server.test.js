@@ -80,3 +80,11 @@ test('LLM prompt includes history and sanitizer rejects unknown ids', () => {
   assert.deepEqual(out.alternatives, ['x']);
   assert.equal(out.matched_phrase_id, null);
 });
+
+test('provider errors reach the browser only as short generic messages', async () => {
+  const { publicError } = await import('../server/api.js');
+  assert.equal(publicError({ status: 429, message: 'Rate limit reached for model in organization org_123' }), 'busy (rate limit), try again shortly');
+  assert.equal(publicError({ status: 401 }), 'key rejected');
+  assert.equal(publicError({ name: 'TimeoutError' }), 'timed out');
+  assert.equal(publicError(new Error('org_secret details')), 'unavailable');
+});

@@ -22,6 +22,9 @@ export function getConfig(env = process.env) {
     groqSttModel: env.GROQ_STT_MODEL || 'whisper-large-v3',
     groqLlmModels: list(env.GROQ_LLM_MODELS, 'openai/gpt-oss-120b,openai/gpt-oss-20b'),
     rateLimitPerMin: Number(env.RATE_LIMIT_PER_MIN) || 60,
+    // 'fallback' (default): Sarvam first, Whisper only if Sarvam fails.
+    // 'both': run both on every utterance (two transcripts, twice the quota).
+    transcribeMode: env.TRANSCRIBE_MODE === 'both' ? 'both' : 'fallback',
     maxAudioBytes: 6 * 1024 * 1024,
     providerTimeoutMs: Number(env.PROVIDER_TIMEOUT_MS) || 20000,
   };

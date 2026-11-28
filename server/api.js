@@ -32,8 +32,26 @@ const cleanTerms = (terms) =>
     .filter(Boolean)
     .slice(0, 50);
 
+// What the browser is told when a provider fails: short and generic. Raw
+// provider errors can contain account details, so they stay in the server log.
+export function publicError(err) {
+  if (err?.status === 429) return 'busy (rate limit), try again shortly';
+  if (err?.status === 401 || err?.status === 403) return 'key rejected';
+  if (err?.name === 'TimeoutError' || err?.name === 'AbortError') return 'timed out';
+  return 'unavailable';
+}
+
+const COOLDOWN_MS = 20000;
+
 export function createApi(cfg) {
   const limiter = new RateLimiter({ perMinute: cfg.rateLimitPerMin });
+  // After a rate limit, skip that provider for a while instead of failing every request.
+  const cooldown = new Map();
+  const coolingDown = (name) => (cooldown.get(name) || 0) > Date.now();
+  const noteFailure = (name, err) => {
+    if (err?.status === 429) cooldown.set(name, Date.now() + COOLDOWN_MS);
+    console.warn(`[api] ${name} failed: ${String(err?.message || err).slice(0, 300)}`);
+  };
 
   async function transcribe(req, res) {
     const body = await readJson(req, Math.ceil(cfg.maxAudioBytes * 1.4));
@@ -45,10 +63,11 @@ export function createApi(cfg) {
     const mime = typeof body.mime === 'string' && /^audio\/[\w.+-]+$/.test(body.mime) ? body.mime : 'audio/wav';
     const terms = cleanTerms(body.terms);
 
-    const jobs = [];
+    const engines = [];
     if (cfg.sarvamKey) {
-      jobs.push(
-        timed('sarvam', () =>
+      engines.push([
+        'sarvam',
+        () =>
           sarvamTranscribe({
             key: cfg.sarvamKey,
             model: cfg.sarvamSttModel,
@@ -58,13 +77,13 @@ export function createApi(cfg) {
             languageCode: lang?.sarvam || 'unknown',
             keyterms: terms,
             timeoutMs: cfg.providerTimeoutMs,
-          })
-        )
-      );
+          }),
+      ]);
     }
     if (cfg.groqKey) {
-      jobs.push(
-        timed('whisper', () =>
+      engines.push([
+        'whisper',
+        () =>
           groqTranscribe({
             key: cfg.groqKey,
             model: cfg.groqSttModel,
@@ -73,29 +92,53 @@ export function createApi(cfg) {
             language: lang?.whisper || undefined,
             prompt: terms.length ? terms.join(', ') : undefined,
             timeoutMs: cfg.providerTimeoutMs,
-          })
-        )
-      );
+          }),
+      ]);
     }
-    if (!jobs.length) {
+    if (!engines.length) {
       return sendJson(res, 200, { configured: false, results: [], errors: [], message: 'Cloud speech key not set. Using on-device and browser engines.' });
     }
-    const settled = await Promise.allSettled(jobs);
     const results = [];
     const errors = [];
-    settled.forEach((s, i) => {
-      if (s.status === 'fulfilled') results.push(s.value);
-      else errors.push({ engine: i === 0 && cfg.sarvamKey ? 'sarvam' : 'whisper', error: String(s.reason?.message || s.reason).slice(0, 200) });
-    });
+    const attempt = async ([name, run]) => {
+      if (coolingDown(name)) {
+        errors.push({ engine: name, error: 'busy (rate limit), try again shortly' });
+        return false;
+      }
+      try {
+        const r = await timed(name, run);
+        if (r.text) {
+          results.push(r);
+          return true;
+        }
+        errors.push({ engine: name, error: 'heard nothing' });
+      } catch (err) {
+        noteFailure(name, err);
+        errors.push({ engine: name, error: publicError(err) });
+      }
+      return false;
+    };
+    // Default: Sarvam first (best for Indian languages), Whisper only as a
+    // fallback. This keeps Groq's free-tier quota for the LLM step.
+    if (cfg.transcribeMode === 'both') await Promise.all(engines.map(attempt));
+    else for (const e of engines) if (await attempt(e)) break;
     return sendJson(res, 200, { configured: true, results, errors });
   }
 
   async function interpret(req, res) {
     const body = await readJson(req, 512 * 1024);
     if (!cfg.groqKey) return sendJson(res, 200, { configured: false, message: 'LLM key not set (GROQ_API_KEY).' });
+    if (coolingDown('llm')) throw new HttpError(503, 'busy (rate limit), try again shortly');
     const t0 = Date.now();
     const messages = buildInterpretMessages(body);
-    const { model, json } = await groqChatJson({ key: cfg.groqKey, models: cfg.groqLlmModels, messages, timeoutMs: cfg.providerTimeoutMs });
+    let out;
+    try {
+      out = await groqChatJson({ key: cfg.groqKey, models: cfg.groqLlmModels, messages, timeoutMs: cfg.providerTimeoutMs });
+    } catch (err) {
+      noteFailure('llm', err);
+      throw err;
+    }
+    const { model, json } = out;
     const result = sanitizeInterpretation(json, knownPhraseIds(body));
     return sendJson(res, 200, { configured: true, result, model, ms: Date.now() - t0 });
   }
@@ -138,9 +181,13 @@ export function createApi(cfg) {
           throw new HttpError(404, 'Not found');
       }
     } catch (err) {
-      const status = err instanceof HttpError ? err.status : err?.status >= 400 && err?.status < 600 ? 502 : 500;
-      if (status >= 500) console.error(`[api] ${route} failed:`, err?.message || err);
-      if (!res.headersSent) sendJson(res, status, { error: String(err?.message || 'Server error').slice(0, 300) });
+      if (err instanceof HttpError) {
+        if (!res.headersSent) sendJson(res, err.status, { error: err.message });
+        return;
+      }
+      // Provider or internal failure: full detail in the server log only.
+      console.error(`[api] ${route} failed:`, String(err?.message || err).slice(0, 300));
+      if (!res.headersSent) sendJson(res, err?.status === 429 ? 503 : 502, { error: publicError(err) });
     }
   }
 
