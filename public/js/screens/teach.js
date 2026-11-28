@@ -101,7 +101,7 @@ export function renderTeach(root, params = {}) {
   function updateProgress() {
     const taught = list.filter((p) => profile.recordingsFor(p.id).length > 0).length;
     progressFill.style.width = `${(taught / list.length) * 100}%`;
-    progressText.textContent = single ? 'Teaching one phrase' : `Phrase ${index + 1} of ${list.length} · ${taught} taught`;
+    progressText.textContent = single ? t('teachingOne') : t('phraseOf', { i: index + 1, n: list.length, t: taught });
   }
 
   function move(step) {

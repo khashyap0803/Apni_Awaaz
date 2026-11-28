@@ -20,7 +20,7 @@ export function renderPhrases(root) {
   function draw() {
     const list = showAll ? profile.phrasesFor(lang) : profile.quickPhrases(lang, 12);
     setChildren(grid, ...list.map((p) => phraseTile(p, pick)));
-    toggle.textContent = showAll ? 'Show my top 12' : `Show all ${profile.phrasesFor(lang).length}`;
+    toggle.textContent = showAll ? t('showTop') : t('showAll', { n: profile.phrasesFor(lang).length });
   }
   draw();
 
@@ -29,9 +29,9 @@ export function renderPhrases(root) {
       'section',
       { class: 'phrases' },
       h('div', { class: 'section-head' }, h('h1', null, t('phrases')), toggle),
-      h('p', { class: 'muted' }, 'Tap a phrase to say it out loud. Most-used and pinned phrases come first.'),
+      h('p', { class: 'muted' }, t('tapToSay')),
       grid,
-      h('button', { class: 'btn ghost', onclick: () => go('family', { section: 'phrases' }) }, icon('plus', 18), 'Add or pin phrases')
+      h('button', { class: 'btn ghost', onclick: () => go('family', { section: 'phrases' }) }, icon('plus', 18), t('addOrPin'))
     )
   );
 }

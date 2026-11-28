@@ -29,31 +29,44 @@ function isModelProblem(err) {
   return err.status === 400 && /model|decommission|not found|does not exist|not supported/i.test(err.message);
 }
 
-// Tries each model in order, so a retired model id never breaks the app.
+// JSON mode sometimes fails on Indian-language output ("Failed to generate JSON").
+const isJsonModeFailure = (err) => err instanceof ProviderError && err.status === 400 && /failed to generate json/i.test(err.message);
+// Each model has its own rate limit (free tier: 8,000 tokens per minute), so a
+// busy model falls through to the next one instead of failing the request.
+const isRateLimit = (err) => err instanceof ProviderError && err.status === 429;
+
+async function chat({ key, model, messages, jsonMode, timeoutMs }) {
+  const body = { model, messages, temperature: 0.2, max_completion_tokens: 1200 };
+  if (jsonMode) body.response_format = { type: 'json_object' };
+  if (model.startsWith('openai/gpt-oss')) body.reasoning_effort = 'low';
+  const res = await fetch(`${BASE}/chat/completions`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+    signal: timeoutSignal(timeoutMs),
+  });
+  const data = await readProviderJson(res);
+  if (!res.ok) throw new ProviderError('groq', res.status, providerMessage(data, res.status));
+  return extractJson(data.choices?.[0]?.message?.content || '');
+}
+
+// Tries each model in order, so a retired or rate-limited model never breaks the app.
 export async function groqChatJson({ key, models, messages, timeoutMs = 20000 }) {
   let lastError = null;
   for (const model of models) {
-    const body = {
-      model,
-      messages,
-      temperature: 0.2,
-      max_completion_tokens: 1200,
-      response_format: { type: 'json_object' },
-    };
-    if (model.startsWith('openai/gpt-oss')) body.reasoning_effort = 'low';
     try {
-      const res = await fetch(`${BASE}/chat/completions`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-        signal: timeoutSignal(timeoutMs),
-      });
-      const data = await readProviderJson(res);
-      if (!res.ok) throw new ProviderError('groq', res.status, providerMessage(data, res.status));
-      const content = data.choices?.[0]?.message?.content || '';
-      return { model, json: extractJson(content) };
+      return { model, json: await chat({ key, model, messages, jsonMode: true, timeoutMs }) };
     } catch (err) {
-      if (isModelProblem(err)) {
+      if (isJsonModeFailure(err)) {
+        // Same model, plain text: the prompt asks for JSON and extractJson() finds it.
+        try {
+          return { model, json: await chat({ key, model, messages, jsonMode: false, timeoutMs }) };
+        } catch (err2) {
+          lastError = err2;
+          continue;
+        }
+      }
+      if (isModelProblem(err) || isRateLimit(err)) {
         lastError = err;
         continue;
       }

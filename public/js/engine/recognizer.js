@@ -29,13 +29,31 @@ function textScores(transcripts, idx) {
   return [...best.values()].sort((a, b) => b.score - a.score);
 }
 
-async function interpret(lang, transcripts, acoustic, phrases) {
+// The LLM is the slowest engine and the only one with a tight free-tier quota
+// (about 6 calls a minute on Groq). Skip it when the on-device sound model and
+// the speech history already agree, or one of them is very sure.
+export function llmNeeded(prelim) {
+  if (!prelim.candidates.length) return true;
+  const { acoustic, text } = prelim.tops;
+  if (acoustic && text && acoustic === text && prelim.confidence >= 0.8) return false;
+  return prelim.confidence < 0.92;
+}
+
+// Only the history that matters for this guess: fewer tokens, fewer rate limits.
+function relevantExamples(idx, acoustic, text, max = 30) {
+  const ids = new Set([...(acoustic?.list || []).slice(0, 6), ...(text?.list || []).slice(0, 6)].map((r) => r.phraseId));
+  const relevant = idx.examples.filter((e) => ids.has(e.phraseId));
+  const pool = relevant.length >= 10 ? relevant : [...relevant, ...idx.examples.filter((e) => !ids.has(e.phraseId))];
+  return pool.slice(-max).map((e) => ({ heard: e.heard, meant: e.meant, id: e.phraseId }));
+}
+
+async function interpret(lang, transcripts, acoustic, text, phrases) {
   const idx = profile.textIndex(lang);
   const candidates = (acoustic?.list || []).slice(0, 6).map((r) => {
     const p = phrases.get(r.phraseId);
     return { id: r.phraseId, text: p?.text, meaning: p?.meaning, score: r.p };
   });
-  const examples = idx.examples.slice(-60).map((e) => ({ heard: e.heard, meant: e.meant, id: e.phraseId }));
+  const examples = relevantExamples(idx, acoustic, text);
   const out = await api.interpret({
     languageName: langOf(lang).name,
     transcripts: transcripts.map((t) => ({ engine: engineLabel(t.engine), text: t.text })),
@@ -111,12 +129,16 @@ export async function recognize(input, { lang, onStage = () => {} }) {
     result.text = textPosterior(textScores(result.transcripts, idx));
   }
 
-  // 5: LLM
-  if (api.llm && (result.transcripts.length || result.acoustic)) {
+  // 5: LLM, only when the on-device engines are not already sure
+  const prelim = fuse({ phrases, acoustic: result.acoustic, text: result.text });
+  const needLlm = llmNeeded(prelim);
+  if (api.llm && !needLlm) {
+    onStage('llm', 'skip', { reason: 'not needed, already sure' });
+  } else if (api.llm && (result.transcripts.length || result.acoustic)) {
     onStage('llm', 'run');
     const t = performance.now();
     try {
-      const out = await interpret(lang, result.transcripts, result.acoustic, phrases);
+      const out = await interpret(lang, result.transcripts, result.acoustic, result.text, phrases);
       if (out) {
         result.llm = out.result;
         result.llmModel = out.model;

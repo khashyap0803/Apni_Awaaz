@@ -13,10 +13,10 @@ import { audioFileButton, micErrorMessage, phraseTile } from '../components.js';
 import { decodeAudioFile } from '../audio/decode.js';
 
 const STAGES = [
-  ['acoustic', 'Your sound model', 'on-device'],
-  ['stt', 'Speech-to-text', 'Sarvam / Whisper / browser'],
-  ['llm', 'Meaning (LLM)', 'cloud, optional'],
-  ['fuse', 'Combine', 'ranked guesses'],
+  ['acoustic', 'stageSound', 'stageSoundSub'],
+  ['stt', 'stageStt', null],
+  ['llm', 'stageLlm', 'stageLlmSub'],
+  ['fuse', 'stageCombine', 'stageCombineSub'],
 ];
 
 export function renderHome(root) {
@@ -94,7 +94,9 @@ export function renderHome(root) {
   const pipeline = h(
     'ol',
     { class: 'pipeline', hidden: true, 'aria-label': 'Recognition steps' },
-    STAGES.map(([key, name, sub]) => {
+    STAGES.map(([key, nameKey, subKey]) => {
+      const name = t(nameKey);
+      const sub = subKey ? t(subKey) : 'Sarvam / Whisper / browser';
       const detail = h('span', { class: 'stage-detail' }, sub);
       const row = h('li', { class: 'stage wait' }, h('span', { class: 'stage-dot', 'aria-hidden': 'true' }), h('span', { class: 'stage-name' }, name), detail);
       stageRows.set(key, { row, detail, sub });
@@ -107,7 +109,7 @@ export function renderHome(root) {
     if (!r) return;
     r.row.className = `stage ${st}`;
     let text = r.sub;
-    if (st === 'run') text = 'working…';
+    if (st === 'run') text = t('working');
     if (st === 'skip') text = info.reason ? `skipped · ${info.reason}` : 'skipped';
     if (st === 'fail') text = 'failed · continuing without it';
     if (st === 'done') {
@@ -218,7 +220,7 @@ export function renderHome(root) {
     ? h(
         'section',
         { class: 'quick' },
-        h('div', { class: 'section-head' }, h('h2', null, t('phrases')), h('button', { class: 'link', onclick: () => go('phrases') }, 'All →')),
+        h('div', { class: 'section-head' }, h('h2', null, t('phrases')), h('button', { class: 'link', onclick: () => go('phrases') }, t('all'))),
         h(
           'div',
           { class: 'tile-row' },

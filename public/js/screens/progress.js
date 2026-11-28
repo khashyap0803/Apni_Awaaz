@@ -116,15 +116,15 @@ export function renderProgress(root) {
       h(
         'div',
         { class: 'stat-grid' },
-        h('div', { class: 'stat' }, h('span', { class: 'stat-value' }, pct(st.firstGuessRate)), h('span', { class: 'stat-label' }, 'first guess right (7 days)')),
-        h('div', { class: 'stat' }, h('span', { class: 'stat-value' }, `${st.taught}/${st.phrases}`), h('span', { class: 'stat-label' }, 'phrases taught')),
-        h('div', { class: 'stat' }, h('span', { class: 'stat-value' }, st.recordings), h('span', { class: 'stat-label' }, 'voice recordings')),
-        h('div', { class: 'stat' }, h('span', { class: 'stat-value' }, st.utterances), h('span', { class: 'stat-label' }, 'times understood'))
+        h('div', { class: 'stat' }, h('span', { class: 'stat-value' }, pct(st.firstGuessRate)), h('span', { class: 'stat-label' }, t('firstGuessRight'))),
+        h('div', { class: 'stat' }, h('span', { class: 'stat-value' }, `${st.taught}/${st.phrases}`), h('span', { class: 'stat-label' }, t('phrasesTaught'))),
+        h('div', { class: 'stat' }, h('span', { class: 'stat-value' }, st.recordings), h('span', { class: 'stat-label' }, t('voiceRecordings'))),
+        h('div', { class: 'stat' }, h('span', { class: 'stat-value' }, st.utterances), h('span', { class: 'stat-label' }, t('timesUnderstood')))
       ),
       h(
         'div',
         { class: 'card' },
-        h('h2', null, 'Learning over time'),
+        h('h2', null, t('learningOverTime')),
         st.hasSample ? h('span', { class: 'badge' }, 'includes sample data from the demo profile') : null,
         chart(st.days),
         h('p', { class: 'muted small' }, 'Line: share of times the first guess was right. Bars: how often you spoke.')
@@ -132,7 +132,7 @@ export function renderProgress(root) {
       h(
         'div',
         { class: 'card' },
-        h('h2', null, 'Who understood you?'),
+        h('h2', null, t('whoUnderstood')),
         h('p', { class: 'muted small' }, 'Measured on your own confirmed sentences.'),
         h('p', { class: 'bar-title' }, 'Standard speech-to-text alone'),
         bar(st.asrRate, { cls: 'grey' }),
