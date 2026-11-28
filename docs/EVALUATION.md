@@ -77,6 +77,44 @@ Testing on real recordings found problems that synthetic tests had missed:
 | A 194-second mislabelled file was learned as a template | Recordings over 12 s of sound are refused | Clear "too long" message |
 | Utterances over 3× longer than anything taught crashed the pipeline | Missing sound evidence handled | No crash; other engines decide |
 
+## Telugu and Hindi
+
+No openly downloadable Telugu or Hindi dysarthric speech exists (see Limitations), so we tested the Indian-language path in four ways:
+
+**1. Real native speakers (Wikimedia Commons / Lingua Libre).** Sarvam speech-to-text, through the app's server, transcribed all 3 real Telugu recordings of నీరు / నీళ్ళు (water), from 2 different people, correctly. These 48 kHz phone-quality recordings also passed the app's quality checks.
+
+**2. Sound model on Telugu and Hindi speech.** We used three Sarvam voices as three "people" and the 10 essential phrases. Each phrase was taught from two normal takes. The test take was spoken at 0.6× speed, then muffled (low-pass at 1.8 kHz) with unsteady loudness, to imitate dysarthria.
+
+| Language | Tests | Top-1 | Top-3 |
+|---|---|---|---|
+| Telugu | 30 | 96.7% | 100% |
+| Hindi | 30 | 100% | 100% |
+
+These are synthetic voices, so this checks the Telugu/Hindi pipeline rather than measuring accuracy for real dysarthric speakers.
+
+**3. Full cloud pipeline.** This is the real `recognize()` with Sarvam speech-to-text, the Groq LLM and the sound model, run on the same muffled takes:
+
+| Language, voice | Standard speech-to-text alone | Apni Awaaz |
+|---|---|---|
+| Telugu, rahul | 9/10 | **10/10** |
+| Telugu, priya | 8/10 | **10/10** |
+| Hindi, rahul | 10/10 | 10/10 |
+| Hindi, priya | 10/10 | 10/10 |
+
+Corrections Apni Awaaz made in Telugu:
+
+| Sarvam heard | Apni Awaaz understood |
+|---|---|
+| "**ఓపిడి** ఆడటం లేదు" | "**ఊపిరి** ఆడటం లేదు" (I can't breathe, an emergency phrase) |
+| "**మనకి** టైం అయింది" | "**మందుల** టైమ్ అయ్యింది" (medicine time) |
+| "**బ**ందుల టైం అయ్యింది" | "**మ**ందుల టైమ్ అయ్యింది" (medicine time) |
+
+The first run found that the Groq LLM failed on 7 of 20 utterances: the free tier allows 8,000 tokens a minute, and JSON mode sometimes fails on Telugu output. The app kept working without it. We then made the app call the LLM only when the on-device engines are unsure, and added model fallbacks. On the re-run the LLM was used for 4 of 20 utterances, with 0 errors.
+
+**4. Text matching for code-mixed speech.** Real transcripts mix languages, as in "naaku water kaavali" and "मुझे water चाहिए". Every Telugu and Hindi phrase now carries common alternative wordings: English loanwords, short forms ("pani do"), and female verb forms (मैं गिर गई). `tests/indic.test.js` checks 24 realistic transcripts, every alias and every demo entry.
+
+We also checked every screen in both interfaces: no layout overflow, and the screens the person uses are fully in Telugu and Hindi.
+
 ## Limitations
 
 - TORGO speakers speak English. We found no openly downloadable Indian-language dysarthric corpus:

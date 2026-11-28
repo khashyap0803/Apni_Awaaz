@@ -80,3 +80,15 @@ test('WAV encode/decode round trip', () => {
   assert.equal(back.samples.length, x.length);
   for (let i = 0; i < x.length; i += 97) assert.ok(Math.abs(back.samples[i] - x[i]) < 1e-3);
 });
+
+test('WAV reader fails clearly on empty, non-WAV and 24-bit files, and survives truncation', () => {
+  assert.throws(() => decodeWav(new Uint8Array(0)), /empty or too short/);
+  assert.throws(() => decodeWav(new TextEncoder().encode('x'.repeat(100))), /Not a WAV file/);
+  const ok = encodeWav(word(['a']), SR);
+  const v24 = ok.slice();
+  new DataView(v24.buffer).setUint16(34, 24, true);
+  assert.throws(() => decodeWav(v24), /16-bit/);
+  // A download cut off half-way still decodes what is there.
+  const cut = decodeWav(ok.slice(0, 44 + 2000));
+  assert.equal(cut.samples.length, 1000);
+});

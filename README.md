@@ -117,13 +117,18 @@ The core, the personal sound model, is our own code and runs on the phone. Cloud
 npm test     # or: node --test
 ```
 
-34 tests, passing on Node 20 (the Docker image) and Node 24:
-- DSP: FFT, resampling, voice activity, MFCC, DTW on synthetic voices (slower, lower, noisier repeats).
+48 tests, passing on Node 20 (the Docker image) and Node 24:
+- DSP: FFT, resampling, voice activity, MFCC, DTW on synthetic voices (slower, lower, noisier repeats), WAV reading.
 - Text: transliteration across scripts, history matching, yes/no detection.
-- Engine: fusion, confidence calibration, self-test.
+- Telugu and Hindi: all phrases, code-mixed transcripts ("naaku water kaavali", "मुझे water चाहिए"), alternative wordings, demo data.
+- Engine: fusion, confidence calibration, self-test, when the LLM is needed.
 - An end-to-end run of the real recognition pipeline.
-- Server: no-key behaviour, input validation, path-traversal protection.
+- Server: no-key behaviour, input validation, path-traversal protection, Groq fallbacks (fake API).
 - Regression tests for every bug found on real recordings.
+
+## Telugu and Hindi
+
+The full pipeline was tested in Telugu and Hindi with Sarvam speech-to-text, the Groq LLM and the sound model. On slowed, muffled speech, standard speech-to-text alone got 8–9 of 10 Telugu phrases right; Apni Awaaz got 10/10. For example, it turned "ఓపిడి ఆడటం లేదు" into "ఊపిరి ఆడటం లేదు" ("I can't breathe"). Sarvam also transcribed real native-speaker Telugu recordings correctly. Details are in [docs/EVALUATION.md](docs/EVALUATION.md#telugu-and-hindi).
 
 ## Accuracy on real dysarthric speech
 

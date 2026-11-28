@@ -28,21 +28,28 @@ export function encodeWav(samples, sampleRate) {
   return new Uint8Array(buf);
 }
 
+// Reads 16-bit PCM WAV (used by the evaluation scripts; the browser decodes
+// any format itself). Fails with a clear message on anything else.
 export function decodeWav(bytes) {
+  if (!bytes || bytes.byteLength < 44) throw new Error('Not a WAV file (empty or too short)');
   const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const tag = (o) => String.fromCharCode(v.getUint8(o), v.getUint8(o + 1), v.getUint8(o + 2), v.getUint8(o + 3));
   if (tag(0) !== 'RIFF' || tag(8) !== 'WAVE') throw new Error('Not a WAV file');
   let o = 12;
   let sampleRate = 16000;
   let channels = 1;
+  let bits = 16;
   while (o + 8 <= v.byteLength) {
     const id = tag(o);
     const size = v.getUint32(o + 4, true);
     if (id === 'fmt ') {
       channels = v.getUint16(o + 10, true);
       sampleRate = v.getUint32(o + 12, true);
+      bits = v.getUint16(o + 22, true);
     } else if (id === 'data') {
-      const count = Math.floor(size / 2 / channels);
+      if (bits !== 16) throw new Error(`Only 16-bit PCM WAV is supported here (this file is ${bits}-bit)`);
+      const available = Math.min(size, v.byteLength - o - 8);
+      const count = Math.floor(available / 2 / channels);
       const out = new Float32Array(count);
       for (let i = 0; i < count; i++) out[i] = v.getInt16(o + 8 + i * 2 * channels, true) / 0x8000;
       return { samples: out, sampleRate };
