@@ -1,0 +1,16 @@
+# One-click deploy on Render (https://render.com): New → Blueprint → pick this repo.
+# The live URL is HTTPS, which browsers require for the microphone.
+# Keys are optional; add them in the Render dashboard, never in this file.
+services:
+  - type: web
+    name: apni-awaaz
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/status
+    envVars:
+      - key: SARVAM_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: RATE_LIMIT_PER_MIN
+        value: "30"

@@ -8,3 +8,6 @@ docs
 .vscode
 .idea
 .claude
+scripts
+.testdata
+render.yaml

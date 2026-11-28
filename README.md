@@ -4,6 +4,8 @@
 
 Telugu first, 13 Indian languages. Works offline. Runs without any API keys.
 
+**Tested on real dysarthric speech** (TORGO database, 6 speakers with cerebral palsy or ALS): taught with two recordings per phrase, the on-device sound model alone recognises **80.6%** of utterances on the first guess, and **93.5%** within the top three, from a 10-phrase vocabulary. When it says "high confidence", it is right 100% of the time. [Full evaluation →](docs/EVALUATION.md)
+
 > Built for the Scaler × Wispr Flow hackathon, *India Runs on Voice*, track **Everyday access for all**, by team **VoIP – Voice of India Protocol**.
 
 ---
@@ -32,6 +34,10 @@ node server/index.js
 ### Try it with your voice
 
 Pick a language → **Teach my voice** → say 10 everyday phrases your way, twice each. Any sound you can repeat works, even "aaa" for water. Then press the big button and speak. The microphone needs Chrome or Edge on `http://localhost` or `https://`.
+
+### Or with recordings
+
+Every teach screen and the home screen have **Use a recording**: teach or test from audio files (WAV, MP3, M4A, OGG/Opus), for example WhatsApp voice notes of the person.
 
 ---
 
@@ -68,6 +74,7 @@ Nothing is ever sent or spoken on a guess: the user confirms with "avunu" / "haa
 
 ### Features
 
+- **Teach from recordings**: WhatsApp voice notes or any audio file can teach a phrase or be recognised, useful when speaking on cue is tiring.
 - **Teach my voice**: 30 everyday phrases (10 essentials first), native script + romanised + meaning, in Telugu, Hindi and English; 10 essentials each in Tamil, Kannada, Malayalam, Bengali, Marathi, Gujarati, Punjabi, Odia, Assamese and Urdu. Add any custom phrase.
 - **"Standard AI heard" vs "Apni Awaaz understood"**, side by side, on every guess.
 - **Confidence meter** and alternatives; *None of these* opens the phrase picker.
@@ -76,7 +83,9 @@ Nothing is ever sent or spoken on a guess: the user confirms with "avunu" / "haa
 - **Quick phrases** for bad days: pinned and most-used first.
 - **Progress**: first-guess accuracy over time, standard speech-to-text vs personal model vs Apni Awaaz, and a leave-one-out **self-test** that shows which phrases sound alike in your voice.
 - **Family mode**: review sentences the app could not understand, play them, and label them in one tap (which trains the profile); personal words (names, places, medicines); backup and restore.
-- **Noise, loudness and silence checks** with spoken guidance ("Too noisy, hold the phone closer").
+- **Noise, loudness, silence and length checks** with spoken guidance ("Too noisy, hold the phone closer"). Thresholds are tuned on real dysarthric recordings, so short words and slightly clipped phone audio are not wrongly rejected.
+- **Honest confidence**: calibrated on real data; near-zero confidence shows "not sure yet" and the phrase list, never a wild guess.
+- **Privacy**: the microphone closes 20 s after use, or immediately when the app is hidden.
 - **PWA**: installable, works offline (sound model, quick phrases and cached voices).
 - **Accessible**: huge buttons, high contrast, light and dark themes, one-handed use, screen-reader labels.
 
@@ -108,7 +117,31 @@ The core, the personal sound model, is our own code and runs on the phone. Cloud
 npm test     # or: node --test
 ```
 
-24 tests: FFT, resampling, voice activity, MFCC, DTW on synthetic voices (slower, lower, noisier repeats), transliteration across scripts, history matching, yes/no detection, fusion, self-test calibration, and the server's no-key behaviour, input validation and path-traversal protection.
+34 tests, passing on Node 20 (the Docker image) and Node 24:
+- DSP: FFT, resampling, voice activity, MFCC, DTW on synthetic voices (slower, lower, noisier repeats).
+- Text: transliteration across scripts, history matching, yes/no detection.
+- Engine: fusion, confidence calibration, self-test.
+- An end-to-end run of the real recognition pipeline.
+- Server: no-key behaviour, input validation, path-traversal protection.
+- Regression tests for every bug found on real recordings.
+
+## Accuracy on real dysarthric speech
+
+```bash
+node scripts/evaluate.mjs <folder of speaker/phrase/recording.wav>
+```
+
+| Taught per phrase | Vocabulary | Top-1 | Top-3 |
+|---|---|---|---|
+| 2 | 10 phrases | **80.6%** | **93.5%** |
+| 2 | 30 phrases | **68.5%** | **84.5%** |
+| 1 | 10 phrases | 78.5% | 91.7% |
+
+These are TORGO single words chosen to sound alike (*sip / slip / sigh*), matched by the on-device sound model alone. See [docs/EVALUATION.md](docs/EVALUATION.md) for the per-speaker results, confidence calibration, the bugs this testing found and fixed, and how to reproduce it.
+
+## Deploy (live link)
+
+Any Docker host works. On [Render](https://render.com), choose **New → Blueprint** and pick this repo: `render.yaml` sets up a free web service with a health check. The HTTPS URL it gives is required for the microphone. Add `SARVAM_API_KEY` / `GROQ_API_KEY` in the dashboard if you want the cloud engines. The API is rate-limited per IP.
 
 ## Project structure
 
@@ -119,11 +152,14 @@ server/                 zero-dependency Node server
   providers/            Sarvam and Groq clients (plain fetch)
   interpret.js          LLM prompt + output validation
 public/
-  js/audio/             recorder (AudioWorklet + VAD), dsp (MFCC), dtw, wav
+  js/audio/             recorder (AudioWorklet + VAD), dsp (MFCC), dtw, wav, file decoding
   js/engine/            acoustic model, transliteration, text matching, fusion, recognizer
   js/screens/           onboarding, teach, home, confirm, done, phrases, progress, family, settings
   js/data/              languages, starter phrases, demo profile
   sw.js                 offline support
+scripts/evaluate.mjs    accuracy on any folder of real recordings
+scripts/torgo_extract.py  prepares the TORGO dysarthric speech data
+docs/EVALUATION.md      results on real dysarthric speech
 tests/                  node:test suites
 ```
 
