@@ -3,6 +3,8 @@
 // has long gaps between words.
 import { resample, rmsDb, SR } from './dsp.js';
 
+const IDLE_RELEASE_MS = 20000;
+
 export class MicError extends Error {
   constructor(code, message) {
     super(message);
@@ -55,6 +57,7 @@ export class MicRecorder {
   // Resolves with { samples (16 kHz Float32Array), sampleRate, reason, durationMs } or null if cancelled.
   async record({ silenceMs = 2500, maxMs = 15000, noSpeechMs = 8000, onLevel, onSpeechStart } = {}) {
     if (this.state === 'recording') this.cancel();
+    clearTimeout(this.idleTimer);
     await this.open();
     const ctx = this.ctx;
     const rate = ctx.sampleRate;
@@ -82,6 +85,10 @@ export class MicRecorder {
           mute.disconnect();
         } catch {}
         this.finish = null;
+        // Close the microphone when it is not in use, so the phone's
+        // "recording" indicator turns off. Reopening takes a fraction of a second.
+        clearTimeout(this.idleTimer);
+        this.idleTimer = setTimeout(() => this.release(), IDLE_RELEASE_MS);
         if (reason === 'cancel') return resolve(null);
         const raw = new Float32Array(total);
         let o = 0;
@@ -138,6 +145,8 @@ export class MicRecorder {
   }
 
   release() {
+    clearTimeout(this.idleTimer);
+    if (this.state === 'recording') return; // never cut off a recording in progress
     this.cancel();
     this.stream?.getTracks().forEach((t) => t.stop());
     this.stream = null;

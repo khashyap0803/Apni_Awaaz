@@ -1,5 +1,5 @@
 // The confirmed sentence: spoken aloud clearly, ready to send or call with.
-import { h, icon, toast } from '../ui.js';
+import { setChildren, h, icon, toast } from '../ui.js';
 import { app, go } from '../state.js';
 import { profile } from '../profile.js';
 import { speak, stopSpeaking } from '../speech.js';
@@ -40,7 +40,7 @@ export function renderDone(root) {
     const p = await profile.addPhrase({ lang: d.lang, text: d.text });
     if (d.feat) await profile.addSample({ phraseId: p.id, feat: d.feat, audio: d.wav ? new Blob([d.wav], { type: 'audio/wav' }) : null, source: 'confirm' });
     toast('Saved as your phrase. It will be recognised next time.');
-    btn.replaceChildren(icon('check', 18), 'Saved');
+    setChildren(btn, icon('check', 18), 'Saved');
   };
 
   root.append(
@@ -69,9 +69,9 @@ export function renderDone(root) {
         h('button', { class: 'action', onclick: callFamily }, icon('phone', 30), label('callFamily')),
         h('button', { class: 'action', onclick: copy }, icon('copy', 30), label('copy'))
       ),
-      d.free ? h('button', { class: 'btn ghost', onclick: (e) => saveAsPhrase(e.currentTarget) }, icon('plus', 18), 'Save as my phrase') : null,
+      d.free ? h('button', { class: 'btn ghost', onclick: (e) => saveAsPhrase(e.currentTarget) }, icon('plus', 18), t('saveAsPhrase')) : null,
       h('button', { class: 'btn primary big', onclick: () => go('home') }, icon('mic', 24), t('speakAnother')),
-      h('p', { class: 'muted small center' }, `${L.native} · ${d.source === 'quick' ? 'quick phrase' : 'confirmed and learned'}`)
+      h('p', { class: 'muted small center' }, `${L.native} · ${d.source === 'quick' ? t('phrases') : t('learned')}`)
     )
   );
 

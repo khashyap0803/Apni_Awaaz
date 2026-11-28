@@ -53,6 +53,7 @@ export function renderConfirm(root) {
       chosen: { phraseId: phrase?.id || null, text },
       rank,
       confidence: r.confidence,
+      acousticTop: r.acoustic?.list[0]?.phraseId || null,
       asrCorrect: transcriptMatches(r, phrase ? phrase.text : text),
       acousticCorrect: r.acoustic && phrase ? r.acoustic.list[0]?.phraseId === phrase.id : null,
       reviewed: !!phrase,
@@ -75,6 +76,7 @@ export function renderConfirm(root) {
         chosen: null,
         rank: -1,
         confidence: r.confidence,
+        acousticTop: r.acoustic?.list[0]?.phraseId || null,
         asrCorrect: null,
         acousticCorrect: null,
         reviewed: false,
@@ -86,10 +88,14 @@ export function renderConfirm(root) {
 
   function pickFromAll() {
     stopListening();
-    closePicker = phrasePicker(lang, (p) => {
-      const idx = r.candidates.findIndex((c) => c.phraseId === p.id);
-      finalize({ phraseId: p.id, text: p.text }, idx >= 0 ? idx : r.candidates.length);
-    });
+    closePicker = phrasePicker(
+      lang,
+      (p) => {
+        const idx = r.candidates.findIndex((c) => c.phraseId === p.id);
+        finalize({ phraseId: p.id, text: p.text }, idx >= 0 ? idx : r.candidates.length);
+      },
+      { title: t('whatDidYouMean') }
+    );
   }
 
   function onNo() {
@@ -108,8 +114,8 @@ export function renderConfirm(root) {
   }
 
   async function listenYesNo() {
-    // Typed input (demo / no microphone): answer by tapping.
-    if (!settings.voiceConfirm || phase !== 'confirm' || !top || app.input?.typedText) return;
+    // Typed text or an audio file (demo / no microphone): answer by tapping.
+    if (!settings.voiceConfirm || phase !== 'confirm' || !top || app.input?.typedText || app.input?.fromFile) return;
     const yesRecs = profile.recordingsFor(`${lang}:yes`);
     const noRecs = profile.recordingsFor(`${lang}:no`);
     const acousticYesNo = yesRecs.length > 0 && noRecs.length > 0;
@@ -151,19 +157,27 @@ export function renderConfirm(root) {
     else if (answer === 'no') onNo();
   }
 
-  // ----- nothing understood -----
-  if (!top) {
+  // ----- nothing (or almost nothing) understood: never push a wild guess -----
+  if (!top || r.confidence < 0.15) {
+    const maybes = r.candidates.slice(0, 3);
     root.append(
       h(
         'section',
         { class: 'confirm' },
-        h('h1', null, 'Not sure yet'),
+        h('h1', null, t('notSureYet')),
         r.heard ? h('p', { class: 'compare-line' }, `${t('standardHeard')}: "${r.heard}"`) : null,
-        h('p', null, 'Apni Awaaz has not learned this yet. Pick what you meant, and it will learn it for next time.'),
+        h('p', null, t('notLearnedYet')),
+        maybes.length
+          ? h(
+              'div',
+              { class: 'chips' },
+              maybes.map((c, i) => h('button', { class: 'chip', onclick: () => finalize(c, i) }, h('span', { class: 'chip-text', dir: 'auto' }, c.text)))
+            )
+          : null,
         h(
           'div',
           { class: 'stack' },
-          h('button', { class: 'btn primary big', onclick: pickFromAll }, icon('grid', 22), 'Pick a phrase'),
+          h('button', { class: 'btn primary big', onclick: pickFromAll }, icon('grid', 22), t('pickPhrase')),
           h(
             'button',
             {
@@ -193,7 +207,7 @@ export function renderConfirm(root) {
       : null;
 
   optionsBox.append(
-    h('p', { class: 'options-title' }, alternatives.length ? 'Or did you mean:' : 'Something else?'),
+    h('p', { class: 'options-title' }, alternatives.length ? t('orDidYouMean') : t('somethingElse')),
     h(
       'div',
       { class: 'chips' },
@@ -201,12 +215,11 @@ export function renderConfirm(root) {
         h(
           'button',
           { class: 'chip', onclick: () => finalize(c, i + 1) },
-          h('span', { class: 'chip-text', dir: 'auto' }, c.text),
-          c.score >= 0.05 ? h('span', { class: 'chip-score' }, pct(c.score)) : null
+          h('span', { class: 'chip-text', dir: 'auto' }, c.text)
         )
       ),
       heardChip
-        ? h('button', { class: 'chip ghost', onclick: () => finalize(heardChip, r.candidates.length) }, h('span', { class: 'chip-text', dir: 'auto' }, `As heard: "${heardChip.text}"`))
+        ? h('button', { class: 'chip ghost', onclick: () => finalize(heardChip, r.candidates.length) }, h('span', { class: 'chip-text', dir: 'auto' }, `${t('asHeard')}: "${heardChip.text}"`))
         : null
     ),
     h(
@@ -247,9 +260,14 @@ export function renderConfirm(root) {
         { class: 'compare' },
         h(
           'div',
-          { class: 'compare-col standard' },
+          // Strike through only when standard speech-to-text actually got it wrong.
+          { class: `compare-col standard${r.heard && textSimilarity(r.heard, top.text) < 0.8 ? ' struck' : ''}` },
           h('span', { class: 'compare-head' }, t('standardHeard')),
-          h('span', { class: 'compare-text', dir: 'auto' }, r.heard ? `"${r.heard}"` : r.transcripts.length ? t('nothingHeard') : `${t('notUsed')} (no speech-to-text)`)
+          h(
+            'span',
+            { class: 'compare-text', dir: 'auto' },
+            r.heard ? `"${r.heard}"` : r.transcripts.length ? t('nothingHeard') : app.input?.samples ? `${t('notUsed')}: no speech-to-text key` : t('notUsed')
+          )
         ),
         h('div', { class: 'compare-arrow', 'aria-hidden': 'true' }, '→'),
         h('div', { class: 'compare-col ours' }, h('span', { class: 'compare-head' }, t('apniUnderstood')), h('span', { class: 'compare-text', dir: 'auto' }, top.text))

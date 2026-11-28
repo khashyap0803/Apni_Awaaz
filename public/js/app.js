@@ -6,6 +6,7 @@ import { api } from './api.js';
 import { setUiLang, t, en } from './i18n.js';
 import { langOf } from './data/languages.js';
 import { stopSpeaking } from './speech.js';
+import { recorder } from './audio/recorder.js';
 import { renderWelcome, renderIntro } from './screens/onboarding.js';
 import { renderTeach } from './screens/teach.js';
 import { renderHome } from './screens/home.js';
@@ -45,12 +46,12 @@ let current = null;
 
 function statusPill() {
   const cloud = api.cloudStt || api.llm;
-  if (!navigator.onLine || !api.status.reachable) return h('span', { class: 'pill off', title: 'Offline: on-device sound matching and quick phrases still work' }, icon('wifiOff', 14), 'Offline');
+  if (!navigator.onLine || !api.status.reachable) return h('span', { class: 'pill off', title: 'Offline: on-device sound matching and quick phrases still work' }, icon('wifiOff', 14), h('span', { class: 'pill-text' }, 'Offline'));
   return h(
     'span',
     { class: `pill ${cloud ? 'on' : 'local'}`, title: cloud ? 'Cloud speech AI is on' : 'Running on-device (no cloud keys set)' },
     h('span', { class: 'dot', 'aria-hidden': 'true' }),
-    cloud ? 'Cloud AI on' : 'On-device'
+    h('span', { class: 'pill-text' }, cloud ? 'Cloud AI on' : 'On-device')
   );
 }
 
@@ -140,6 +141,13 @@ async function boot() {
   };
   window.addEventListener('online', refresh);
   window.addEventListener('offline', renderHeader);
+  // Leaving the app (locking the phone, switching apps) closes the microphone.
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) return;
+    recorder.cancel();
+    recorder.release();
+    stopSpeaking();
+  });
 
   render(location.hash.slice(1) || (profile.settings.onboarded ? 'home' : 'welcome'));
 

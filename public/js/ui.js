@@ -26,6 +26,14 @@ function appendChildren(el, children) {
   }
 }
 
+// Like el.replaceChildren(), but skips null/false/'' (the DOM version would
+// insert the text "null").
+export function setChildren(el, ...children) {
+  clear(el);
+  appendChildren(el, children);
+  return el;
+}
+
 export function clear(el) {
   while (el.firstChild) el.firstChild.remove();
   return el;

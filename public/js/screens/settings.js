@@ -1,5 +1,5 @@
 // Settings: language, voice, recording, engines (and their keys), demo, reset.
-import { h, icon, toast, confirmDialog } from '../ui.js';
+import { setChildren, h, icon, toast, confirmDialog } from '../ui.js';
 import { app, go } from '../state.js';
 import { profile } from '../profile.js';
 import { api } from '../api.js';
@@ -70,7 +70,7 @@ export function renderSettings(root) {
       class: 'btn ghost small',
       onclick: async () => {
         await api.refreshStatus();
-        engines.replaceChildren(engineStatusList(api.status.engines));
+        setChildren(engines, engineStatusList(api.status.engines));
         app.refreshHeader?.();
         toast(api.status.reachable ? 'Engine status updated' : 'Server not reachable (offline mode)');
       },

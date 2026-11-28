@@ -1,6 +1,6 @@
 // First run: choose a language (by tapping or by saying it), then choose
 // between teaching your voice and trying the demo profile.
-import { h, icon, toast } from '../ui.js';
+import { setChildren, h, icon, toast } from '../ui.js';
 import { app, go } from '../state.js';
 import { LANGUAGES, langOf } from '../data/languages.js';
 import { profile } from '../profile.js';
@@ -49,7 +49,7 @@ export function renderWelcome(root) {
     asr.start('en-IN');
     const text = await new Promise((r) => setTimeout(async () => r(await asr.stop()), 3500));
     voiceBtn.disabled = false;
-    voiceBtn.replaceChildren(icon('mic', 20), 'Say it: "Telugu", "Hindi"…');
+    setChildren(voiceBtn, icon('mic', 20), 'Say it: "Telugu", "Hindi"…');
     const lower = (text || '').toLowerCase();
     const hit = Object.entries(ALIASES).find(([, names]) => names.some((n) => lower.includes(n)));
     if (hit) chooseLanguage(hit[0]);

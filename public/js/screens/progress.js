@@ -1,6 +1,6 @@
 // Progress: is it learning? Honest numbers from this user's own history,
 // including how often standard speech-to-text alone would have been right.
-import { h, icon, pct, toast } from '../ui.js';
+import { setChildren, h, icon, pct, toast } from '../ui.js';
 import { app, go } from '../state.js';
 import { profile } from '../profile.js';
 import { t } from '../i18n.js';
@@ -52,10 +52,10 @@ export function renderProgress(root) {
   const selfTest = h('div', { class: 'selftest' });
   function drawSelfTest(c) {
     if (!c) {
-      selfTest.replaceChildren(h('p', { class: 'muted' }, st.recordings >= 2 ? 'Run the self-test to check how distinct your recordings are.' : 'Teach at least two phrases to run the self-test.'));
+      setChildren(selfTest, h('p', { class: 'muted' }, st.recordings >= 2 ? 'Run the self-test to check how distinct your recordings are.' : 'Teach at least two phrases to run the self-test.'));
       return;
     }
-    selfTest.replaceChildren(
+    setChildren(selfTest, 
       h('div', { class: 'big-number' }, c.selfAccuracy == null ? '—' : pct(c.selfAccuracy)),
       h(
         'p',
@@ -98,7 +98,7 @@ export function renderProgress(root) {
         const c = await profile.recalibrate(lang, (p) => (runBtn.textContent = `Testing… ${Math.round(p * 100)}%`));
         drawSelfTest(c);
         runBtn.disabled = false;
-        runBtn.replaceChildren(icon('refresh', 16), 'Run self-test');
+        setChildren(runBtn, icon('refresh', 16), 'Run self-test');
         toast('Self-test complete');
       },
     },

@@ -237,6 +237,14 @@ class Profile {
     this.touch();
   }
 
+  // Forget a phrase's sound recordings (keeps the phrase and its text history).
+  async clearRecordings(phraseId) {
+    const ids = this.recordingsFor(phraseId).map((s) => s.id);
+    for (const id of ids) this.samples.delete(id);
+    await this.store.deleteMany('samples', ids);
+    this.touch();
+  }
+
   async deleteSample(sampleId) {
     this.samples.delete(sampleId);
     await this.store.delete('samples', sampleId);
@@ -332,7 +340,8 @@ class Profile {
     const taught = phrases.filter((p) => this.recordingsFor(p.id).length).length;
     const recordings = phrases.reduce((s, p) => s + this.recordingsFor(p.id).length, 0);
     const examples = this.textIndex(lang).examples.length;
-    const evs = this.events.filter((e) => e.lang === lang && e.rank != null);
+    // Answered attempts only: an attempt nobody answered is not a wrong guess.
+    const evs = this.events.filter((e) => e.lang === lang && e.rank != null && e.chosen);
     const now = Date.now();
     const startToday = new Date(now).setHours(0, 0, 0, 0);
     const days = [];

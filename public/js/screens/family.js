@@ -1,10 +1,11 @@
 // Family / caregiver mode: label misheard sentences in one tap (which trains
 // the profile), manage phrases and personal words, contact, and backups.
-import { h, icon, toast, timeAgo, confirmDialog } from '../ui.js';
+import { setChildren, h, icon, toast, timeAgo, confirmDialog } from '../ui.js';
 import { app, go } from '../state.js';
 import { profile } from '../profile.js';
 import { langOf } from '../data/languages.js';
 import { engineLabel } from '../engine/recognizer.js';
+import { textSimilarity } from '../engine/textmatch.js';
 import { t } from '../i18n.js';
 
 function playBlob(blob) {
@@ -24,10 +25,10 @@ export function renderFamily(root, params = {}) {
   function drawReview() {
     const items = profile.needsReview(lang);
     if (!items.length) {
-      reviewBox.replaceChildren(h('p', { class: 'muted' }, 'Nothing to review. Sentences the app could not understand will appear here.'));
+      setChildren(reviewBox, h('p', { class: 'muted' }, 'Nothing to review. Sentences the app could not understand will appear here.'));
       return;
     }
-    reviewBox.replaceChildren(
+    setChildren(reviewBox, 
       ...items.map((e) => {
         const select = h(
           'select',
@@ -61,7 +62,16 @@ export function renderFamily(root, params = {}) {
                   if (e.feat || heard.length) {
                     await profile.addSample({ phraseId: p.id, feat: e.feat || null, audio: e.feat ? e.audio : null, heard: heard.map((x) => ({ engine: x.engine, text: x.text })), source: 'review' });
                   }
-                  await profile.updateEvent(e.id, { reviewed: true, chosen: { phraseId: p.id, text: p.text }, feat: null });
+                  // Now we know the answer, so this attempt counts in the accuracy numbers.
+                  const rank = (e.candidates || []).findIndex((c) => c.phraseId === p.id);
+                  await profile.updateEvent(e.id, {
+                    reviewed: true,
+                    chosen: { phraseId: p.id, text: p.text },
+                    rank: rank >= 0 ? rank : 99,
+                    acousticCorrect: e.acousticTop ? e.acousticTop === p.id : null,
+                    asrCorrect: heard.length ? heard.some((x) => textSimilarity(x.text, p.text) >= 0.8) : null,
+                    feat: null,
+                  });
                   toast(`Learned: "${p.text}"`);
                   drawReview();
                 },
@@ -94,7 +104,7 @@ export function renderFamily(root, params = {}) {
   // ----- personal words -----
   const vocabBox = h('div', { class: 'chips' });
   function drawVocab() {
-    vocabBox.replaceChildren(
+    setChildren(vocabBox, 
       ...(profile.vocab.length
         ? profile.vocab.map((v) =>
             h(
@@ -126,7 +136,7 @@ export function renderFamily(root, params = {}) {
   // ----- phrases -----
   const phraseBox = h('div', { class: 'phrase-list' });
   function drawPhrases() {
-    phraseBox.replaceChildren(
+    setChildren(phraseBox, 
       ...phrases().map((p) => {
         const recs = profile.recordingsFor(p.id);
         const last = [...profile.samplesFor(p.id)].reverse().find((s) => s.audio);
@@ -138,6 +148,23 @@ export function renderFamily(root, params = {}) {
           h('span', { class: `count${recs.length ? '' : ' none'}` }, `${recs.length} 🎙`),
           last ? h('button', { class: 'icon-btn', 'aria-label': 'Play my recording', onclick: () => playBlob(last.audio) }, icon('play', 18)) : null,
           h('button', { class: 'icon-btn', 'aria-label': 'Teach this phrase', onclick: () => go('teach', { phraseId: p.id, returnTo: 'family' }) }, icon('mic', 18)),
+          recs.length
+            ? h(
+                'button',
+                {
+                  class: 'icon-btn',
+                  'aria-label': 'Forget recordings of this phrase',
+                  title: 'Forget recordings',
+                  onclick: async () => {
+                    if (!(await confirmDialog(`Forget all ${recs.length} recordings of "${p.text}"? You can teach it again afterwards.`, { ok: 'Forget', danger: true }))) return;
+                    await profile.clearRecordings(p.id);
+                    drawPhrases();
+                    toast('Recordings forgotten.');
+                  },
+                },
+                icon('refresh', 18)
+              )
+            : null,
           h(
             'button',
             {

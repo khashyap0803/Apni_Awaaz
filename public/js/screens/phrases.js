@@ -1,5 +1,5 @@
 // Quick phrases: one tap to speak, for days when speaking is hard.
-import { h, icon } from '../ui.js';
+import { setChildren, h, icon } from '../ui.js';
 import { app, go } from '../state.js';
 import { profile } from '../profile.js';
 import { t } from '../i18n.js';
@@ -19,7 +19,7 @@ export function renderPhrases(root) {
 
   function draw() {
     const list = showAll ? profile.phrasesFor(lang) : profile.quickPhrases(lang, 12);
-    grid.replaceChildren(...list.map((p) => phraseTile(p, pick)));
+    setChildren(grid, ...list.map((p) => phraseTile(p, pick)));
     toggle.textContent = showAll ? 'Show my top 12' : `Show all ${profile.phrasesFor(lang).length}`;
   }
   draw();
