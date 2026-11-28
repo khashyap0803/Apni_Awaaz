@@ -95,3 +95,55 @@ test('acoustic engine + calibration on synthetic voices', async () => {
   const post2 = acousticPosterior(rankPhrases(unknown, templates), calib);
   assert.ok(post2.inVocab < post.inVocab);
 });
+
+// ---- Regressions found with real dysarthric recordings (TORGO) ----
+import { marginConfidence } from '../public/js/engine/acoustic.js';
+import { analyzeSignal, qualityCheck } from '../public/js/audio/dsp.js';
+
+test('confidence follows the measured margin curve and never decreases', () => {
+  let prev = 0;
+  for (let r = 1; r <= 2; r += 0.01) {
+    const c = marginConfidence(r);
+    assert.ok(c >= prev - 1e-9, `not monotonic at ${r}`);
+    prev = c;
+  }
+  assert.ok(marginConfidence(1.0) < 0.3);
+  assert.ok(marginConfidence(1.25) > 0.85);
+});
+
+test('alternatives never get a higher probability than the guess before them', () => {
+  const ranked = [
+    { phraseId: 'a', dist: 3.0 },
+    { phraseId: 'b', dist: 3.01 },
+    { phraseId: 'c', dist: 3.02 },
+    { phraseId: 'd', dist: 3.03 },
+  ];
+  const post = acousticPosterior(ranked, null);
+  for (let i = 1; i < post.list.length; i++) assert.ok(post.list[i].p <= post.list[i - 1].p + 1e-12);
+});
+
+test('fusion drops candidates with no support', () => {
+  const phrases = new Map([
+    ['x', { id: 'x', text: 'Help me' }],
+    ['y', { id: 'y', text: 'Water' }],
+  ]);
+  const text = textPosterior([
+    { phraseId: 'x', score: 0.2 },
+    { phraseId: 'y', score: 0.1 },
+  ]);
+  const out = fuse({ phrases, text });
+  assert.equal(out.candidates.length, 0);
+  assert.equal(out.confidence, 0);
+});
+
+test('a short word ("sip", ~120 ms of sound) is not mistaken for silence', () => {
+  const x = word(['i'], { pad: 0.4 });
+  const a = analyzeSignal(x);
+  assert.notEqual(qualityCheck(a), 'silence');
+});
+
+test('a very long recording is rejected as too long', () => {
+  const seq = Array.from({ length: 90 }, (_, i) => 'aiueo'[i % 5]);
+  const a = analyzeSignal(word(seq, { stretch: 1, pad: 0.2 }));
+  assert.equal(qualityCheck(a), 'long');
+});

@@ -22,19 +22,57 @@ export function rankPhrases(query, templates) {
   return [...per.values()].sort((a, b) => a.dist - b.dist);
 }
 
-// Turns distances into probabilities. A phrase 10% further than the best gets
-// e^-1 of its weight. If even the best match is far (an untaught sentence),
-// everything is scaled down using the user's own calibration.
+// How often the best match is right, given how much closer it is than the
+// runner-up (second-best distance / best distance). Measured on 354 real
+// recordings of 6 dysarthric speakers from the TORGO database
+// (scripts/evaluate.mjs), lightly smoothed.
+const MARGIN_ACCURACY = [
+  [1.0, 0.2],
+  [1.02, 0.3],
+  [1.05, 0.55],
+  [1.08, 0.75],
+  [1.12, 0.83],
+  [1.2, 0.88],
+  [1.35, 0.95],
+  [1.6, 0.98],
+];
+
+export function marginConfidence(ratio) {
+  const pts = MARGIN_ACCURACY;
+  if (!(ratio > pts[0][0])) return pts[0][1];
+  for (let i = 1; i < pts.length; i++) {
+    if (ratio <= pts[i][0]) {
+      const [x0, y0] = pts[i - 1];
+      const [x1, y1] = pts[i];
+      return y0 + ((ratio - x0) / (x1 - x0)) * (y1 - y0);
+    }
+  }
+  return pts[pts.length - 1][1];
+}
+
+// Turns distances into probabilities. The best match gets a calibrated
+// confidence (above); the others share the rest, closest first. If even the
+// best match is far from everything taught (an untaught sentence), it is
+// scaled down using this user's own self-test calibration.
 export function acousticPosterior(ranked, calib, { temperature = 0.1 } = {}) {
   if (!ranked?.length) return null;
   const d0 = ranked[0].dist;
+  const ratio = ranked[1] ? ranked[1].dist / Math.max(d0, 1e-9) : 1.6;
+  let inVocab = 1;
+  if (calib?.threshold) inVocab = 1 / (1 + Math.exp((d0 / calib.threshold - 1.08) / 0.06));
+  const top = marginConfidence(ratio) * inVocab;
   const T = Math.max(1e-6, temperature * d0);
   const w = ranked.map((r) => Math.exp(-(r.dist - d0) / T));
-  const sum = w.reduce((a, b) => a + b, 0);
-  let inVocab = 1;
-  if (calib?.threshold) inVocab = 1 / (1 + Math.exp((d0 - calib.threshold) / (0.07 * calib.threshold)));
-  const list = ranked.map((r, i) => ({ ...r, p: (w[i] / sum) * inVocab }));
-  return { list, inVocab, confidence: list[0].p };
+  const restSum = w.slice(1).reduce((a, b) => a + b, 0) || 1;
+  const rest = Math.max(0, 1 - top) * inVocab;
+  // Never rank an alternative above the phrase ranked before it.
+  let prev = top;
+  const list = ranked.map((r, i) => {
+    const p = i === 0 ? top : Math.min(prev, (w[i] / restSum) * rest);
+    prev = p;
+    return { ...r, p };
+  });
+  return { list, inVocab, ratio, confidence: top };
 }
 
 const median = (xs) => {

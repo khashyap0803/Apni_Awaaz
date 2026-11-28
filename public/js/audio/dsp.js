@@ -90,7 +90,15 @@ export function analyzeSignal(x, sr = SR) {
   const pct = (p) => sorted[Math.min(sorted.length - 1, Math.floor(p * (sorted.length - 1)))];
   const noiseDb = pct(0.1);
   const peakDb = pct(0.97);
-  const threshold = Math.max(noiseDb + Math.max(6, (peakDb - noiseDb) * 0.3), -62);
+  const range = peakDb - noiseDb;
+  // Two thresholds: a loose one to decide whether anyone spoke at all, and a
+  // tight one to cut away breaths, lip noise and room sound around the words.
+  // Tuned on the TORGO dysarthric speech database (see scripts/evaluate.mjs).
+  let presence = Math.max(noiseDb + Math.max(6, range * 0.3), -62);
+  let trim = Math.max(noiseDb + Math.max(6, range * 0.6), -62);
+  // Loud but flat (a tightly cropped clip with no pauses): there is no quiet
+  // part to measure noise from, so use an absolute level instead.
+  if (range < 6 && peakDb > -35) presence = trim = -45;
 
   let first = -1;
   let last = -1;
@@ -101,10 +109,10 @@ export function analyzeSignal(x, sr = SR) {
     const b = db[f];
     const c = db[Math.min(n - 1, f + 1)];
     const med = Math.max(Math.min(a, b), Math.min(Math.max(a, b), c));
-    if (med > threshold) {
+    if (med > presence) speechFrames++;
+    if (med > trim) {
       if (first < 0) first = f;
       last = f;
-      speechFrames++;
     }
   }
   let start = 0;
@@ -121,15 +129,24 @@ export function analyzeSignal(x, sr = SR) {
     clippedRatio: clipped / Math.max(1, x.length),
     start,
     end,
+    keptMs: ((end - start) * 1000) / sr,
     durationMs: (x.length * 1000) / sr,
   };
 }
 
-// 'ok' | 'silence' | 'loud' | 'noisy'
+// A phrase should take seconds, not minutes, even when spoken slowly.
+export const MAX_PHRASE_MS = 12000;
+
+// 'ok' | 'silence' | 'long' | 'loud' | 'noisy'
+// Short words ("sip", "up") have only ~100 ms of loud sound, and real phone
+// recordings often clip a little, so both limits are deliberately lenient.
 export function qualityCheck(a) {
-  if (a.speechMs < 180 || a.peakDb < -55) return 'silence';
-  if (a.clippedRatio > 0.01) return 'loud';
-  if (a.snrDb < 8 && a.noiseDb > -42) return 'noisy';
+  // Low dynamic range alone is not silence: a tightly cropped clip of loud
+  // speech has almost no quiet part to measure noise from.
+  if (a.speechMs < 80 || a.peakDb < -55 || (a.snrDb < 6 && a.peakDb < -35)) return 'silence';
+  if (a.keptMs > MAX_PHRASE_MS) return 'long';
+  if (a.clippedRatio > 0.08) return 'loud';
+  if (a.snrDb < 10 && a.noiseDb > -42) return 'noisy';
   return 'ok';
 }
 

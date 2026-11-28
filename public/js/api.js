@@ -37,7 +37,7 @@ export const api = {
   status: { reachable: false, engines: OFFLINE_ENGINES },
 
   get online() {
-    return navigator.onLine && this.status.reachable;
+    return (globalThis.navigator?.onLine ?? true) && this.status.reachable;
   },
 
   engine(name) {

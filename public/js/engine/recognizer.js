@@ -65,15 +65,23 @@ export async function recognize(input, { lang, onStage = () => {} }) {
       onStage('acoustic', 'skip');
       return { ...result, status: 'silence' };
     }
+    if (result.quality === 'long') {
+      onStage('acoustic', 'skip', { reason: 'recording too long' });
+      return { ...result, status: 'long' };
+    }
     result.feat = feat;
     wav = encodeWav(trimmed, SR);
     result.wav = wav;
     const templates = profile.templatesFor(lang);
     const t = performance.now();
     if (templates.length) {
+      // null when nothing taught is remotely the same length (e.g. a long
+      // sentence when only short words were taught): no sound evidence then.
       result.acoustic = acousticPosterior(rankPhrases(feat, templates), profile.calib[lang]);
       timings.acoustic = performance.now() - t;
-      onStage('acoustic', 'done', { top: phrases.get(result.acoustic.list[0]?.phraseId)?.text, p: result.acoustic.confidence, ms: timings.acoustic, n: templates.length });
+      if (result.acoustic) {
+        onStage('acoustic', 'done', { top: phrases.get(result.acoustic.list[0]?.phraseId)?.text, p: result.acoustic.confidence, ms: timings.acoustic, n: templates.length });
+      } else onStage('acoustic', 'skip', { reason: 'no similar recording taught' });
     } else onStage('acoustic', 'skip', { reason: 'no recordings yet' });
   }
 

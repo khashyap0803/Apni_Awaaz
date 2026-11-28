@@ -5,6 +5,7 @@
 import { textSimilarity } from './textmatch.js';
 
 export const WEIGHTS = { acoustic: 0.5, text: 0.3, llm: 0.45 };
+const SINGLE_ENGINE_TRUST = { acoustic: 1, text: 0.9, llm: 0.85 };
 
 // Similarities -> probabilities, scaled by how strong the best match is.
 export function textPosterior(scored, { temperature = 0.06 } = {}) {
@@ -86,15 +87,20 @@ export function fuse({ phrases, acoustic = null, text = null, llm = null }) {
     c.agree = Object.values(tops).filter((k) => k === c.key).length;
     if (c.agree >= 2) c.score = Math.min(1, c.score + 0.1 * (c.agree - 1));
   }
-  const list = [...cands.values()].sort((a, b) => b.score - a.score).slice(0, 6);
+  // Drop candidates with essentially no support; "no idea" must look like no idea.
+  const list = [...cands.values()]
+    .filter((c) => c.score >= 0.03)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 6);
   const top = list[0];
   let confidence = 0;
   if (top && top.score > 0) {
     // High only when the best guess is strong AND clearly ahead of the next one.
     const lead = Math.min(1, (top.score - (list[1]?.score || 0)) / top.score);
-    confidence = top.score * (0.55 + 0.45 * lead);
-    // One engine alone is never fully trusted.
-    if (active.length === 1) confidence *= 0.9;
+    confidence = top.score * (0.7 + 0.3 * lead);
+    // The sound model is calibrated on real data; text similarity and the
+    // LLM's self-reported confidence are not, so alone they count for less.
+    if (active.length === 1) confidence *= SINGLE_ENGINE_TRUST[active[0]];
     confidence = Math.max(0, Math.min(1, confidence));
   }
   return { candidates: list, confidence, bucket: confidenceBucket(confidence), active, tops };

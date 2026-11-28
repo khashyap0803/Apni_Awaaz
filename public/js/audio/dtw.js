@@ -4,7 +4,7 @@
 // Symmetric step pattern: diagonal steps cost 2x, so the total can be divided by (n + m).
 // A Sakoe-Chiba band around the diagonal keeps it fast; early abandoning skips
 // templates that cannot beat the current best.
-export function dtw(a, b, { band = 0.3, cutoff = Infinity } = {}) {
+export function dtw(a, b, { band = 0.5, cutoff = Infinity } = {}) {
   const n = a.frames;
   const m = b.frames;
   const D = a.dims;
