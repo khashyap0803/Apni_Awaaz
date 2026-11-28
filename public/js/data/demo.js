@@ -28,8 +28,8 @@ export const DEMO_HEARD = {
     no: ['nai', 'na hi'],
     help: ['madad ka', 'mada'],
     breathe: ['sas nai a', 'saas nahi'],
-    tea: ['muje chai', 'chai chai'],
-    fine: ['mai tik hu', 'theek'],
+    tea: ['muje cha chahi', 'mujhe chaay'],
+    fine: ['mai tik hu', 'mai tee hoo'],
   },
 };
 

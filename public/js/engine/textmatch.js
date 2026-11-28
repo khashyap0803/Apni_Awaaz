@@ -59,7 +59,7 @@ export function textSimilarity(a, b) {
   return keySimilarity(toMatchKey(a), toMatchKey(b));
 }
 
-// phrases: [{ id, text, roman }]; examples: [{ phraseId, heard }]
+// phrases: [{ id, text, roman, aliases? }]; examples: [{ phraseId, heard }]
 // Returns [{ phraseId, score, via }] best first.
 export function scoreTranscript(transcript, phrases, examples = []) {
   const key = toMatchKey(transcript);
@@ -76,8 +76,11 @@ export function scoreTranscript(transcript, phrases, examples = []) {
   for (const p of phrases) {
     const s1 = keySimilarity(key, p.key || toMatchKey(p.text));
     const s2 = p.roman ? keySimilarity(key, p.romanKey || toMatchKey(p.roman)) : 0;
+    // Other common wordings (code-mixed English, short forms, female forms).
+    let s3 = 0;
+    for (const k of p.aliasKeys || (p.aliases || []).map(toMatchKey)) s3 = Math.max(s3, keySimilarity(key, k));
     // Matching the phrase itself counts a little less than matching this user's own history.
-    consider(p.id, 0.92 * Math.max(s1, s2), 'phrase');
+    consider(p.id, 0.92 * Math.max(s1, s2, s3), 'phrase');
   }
   return [...best.values()].sort((x, y) => y.score - x.score);
 }

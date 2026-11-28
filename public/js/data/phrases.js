@@ -257,6 +257,80 @@ const SETS = {
   },
 };
 
+// Other ways people commonly say each phrase: English loanwords mixed in
+// ("naaku water kaavali", "मुझे water चाहिए"), short forms ("pani do"),
+// and female verb forms (गिर गई). Used only for matching what speech AI heard.
+const ALIASES = {
+  te: {
+    water: ['naaku water kaavali', 'నాకు వాటర్ కావాలి', 'neellu kaavali', 'neellu ivvu', 'నీళ్ళు ఇవ్వు', 'manchineellu'],
+    pain: ['noppi', 'నొప్పి వస్తోంది', 'noppi vastondi', 'pain ga undi'],
+    yes: ['avnu', 'sare', 'సరే', 'haa', 'ok'],
+    no: ['ledu', 'లేదు', 'kaadhu'],
+    bathroom: ['toilet ki vellali', 'టాయిలెట్ కి వెళ్ళాలి', 'washroom ki vellali'],
+    medicine: ['tablet time', 'medicine time', 'mandulu ivvu', 'మందులు ఇవ్వు', 'మందు టైమ్ అయ్యింది'],
+    call_son: ['kodukuki phone cheyyi', 'కొడుకుకి ఫోన్ చెయ్యి', 'abbaayiki call cheyyi'],
+    help: ['help cheyyandi', 'హెల్ప్ చేయండి', 'kaapaadandi', 'కాపాడండి'],
+    breathe: ['oopiri ledu', 'ఊపిరి ఆడట్లేదు', 'breathing kashtamga undi'],
+    fine: ['baagunnaanu', 'బాగున్నాను', 'I am fine'],
+    tea: ['naaku chai kaavali', 'నాకు చాయ్ కావాలి', 'tea ivvu'],
+    hungry: ['aakali', 'annam kaavali', 'అన్నం కావాలి', 'food kaavali'],
+    call_daughter: ['koothuriki phone cheyyi', 'కూతురికి ఫోన్ చెయ్యి', 'ammaayiki call cheyyi'],
+    call_doctor: ['doctor ni pilu', 'డాక్టర్ ని పిలు', 'doctor kaavali'],
+    chest_pain: ['gunde noppi', 'గుండె నొప్పి', 'chest pain ga undi'],
+    fell: ['padipoyaanu', 'పడిపోయాను', 'kinda paddanu'],
+    dizzy: ['kallu tirugutunnaayi', 'కళ్ళు తిరుగుతున్నాయి', 'dizzy ga undi'],
+    cold: ['chali', 'దుప్పటి కావాలి', 'blanket kaavali'],
+    fan_on: ['fan on cheyyi', 'ఫ్యాన్ ఆన్ చెయ్యి', 'fan pettu'],
+    fan_off: ['fan off cheyyi', 'ఫ్యాన్ ఆఫ్ చెయ్యి', 'fan aapeyyi'],
+    light_off: ['light off cheyyi', 'లైట్ ఆఫ్ చెయ్యి', 'light teeseyyi'],
+    sleepy: ['nidra vastundi', 'nidra ostundi'],
+    tired: ['alasata ga undi', 'అలసటగా ఉంది', 'tired ga undi'],
+    sit_up: ['koorchobettandi', 'కూర్చోవాలి'],
+    lie_down: ['padukobettandi', 'పడుకోవాలి'],
+    tv_on: ['TV on cheyyi', 'టీవీ ఆన్ చెయ్యి'],
+    wait: ['aagu', 'ఆగు', 'okka nimisham'],
+    repeat: ['malli cheppu', 'emannaru', 'ఏమన్నారు'],
+    thanks: ['thanks', 'థాంక్స్', 'thank you'],
+    dont_want: ['vaddu', 'naaku vaddhu'],
+  },
+  hi: {
+    water: ['mujhe water chahiye', 'मुझे water चाहिए', 'पानी दो', 'pani do', 'paani pila do', 'पानी पिला दो'],
+    pain: ['dard hai', 'दर्द है', 'pain ho raha hai', 'dard ho raha'],
+    yes: ['haan ji', 'हाँ जी', 'ji', 'theek hai'],
+    no: ['nahi', 'ना', 'na'],
+    bathroom: ['toilet jaana hai', 'टॉयलेट जाना है', 'washroom jaana hai'],
+    medicine: ['dawai do', 'दवा दो', 'दवाई दो', 'medicine time', 'goli ka time'],
+    call_son: ['बेटे को फोन करो', 'bete ko call karo', 'beta ko phone lagao'],
+    help: ['help karo', 'bachao', 'बचाओ'],
+    breathe: ['saans nahi aa rahi', 'सांस नहीं आ रही', 'saans lene mein dikkat'],
+    fine: ['theek hoon', 'ठीक हूँ', 'main thik hun'],
+    tea: ['chai do', 'चाय दो', 'mujhe chai do'],
+    hungry: ['khana chahiye', 'खाना दो', 'bhookh lagi'],
+    call_daughter: ['बेटी को फोन करो', 'beti ko call karo'],
+    call_doctor: ['डॉक्टर बुलाओ', 'doctor bulao', 'doctor ko bulao'],
+    chest_pain: ['chhati mein dard', 'छाती में दर्द', 'chest pain'],
+    fell: ['मैं गिर गई', 'main gir gayi', 'gir gaya'],
+    dizzy: ['sar ghoom raha hai', 'सिर घूम रहा है', 'chakkar aa rahe hain'],
+    cold: ['thand lag rahi', 'कंबल दो', 'blanket do'],
+    fan_on: ['fan chalao', 'पंखा चलाओ', 'fan on karo'],
+    fan_off: ['fan band karo', 'पंखा बंद', 'fan off karo'],
+    light_off: ['batti bujha do', 'बत्ती बंद करो', 'light off karo'],
+    sleepy: ['sona hai', 'सोना है', 'neend aa rahi'],
+    tired: ['थक गई हूँ', 'थक गया हूँ', 'thak gayi', 'thak gaya'],
+    sit_up: ['baithna hai', 'बैठना है', 'utha do'],
+    lie_down: ['letna hai', 'लेटना है'],
+    tv_on: ['TV on karo', 'टीवी लगाओ', 'TV laga do'],
+    wait: ['ruko', 'रुको', 'ek minute'],
+    repeat: ['dobara bolo', 'दोबारा बोलो', 'kya bola'],
+    thanks: ['shukriya', 'शुक्रिया', 'thank you'],
+    dont_want: ['nahi chahiye', 'नहीं चाहिए'],
+  },
+};
+
+export function aliasesFor(lang, concept) {
+  return (concept && ALIASES[lang]?.[concept]) || [];
+}
+
 const MEANING = Object.fromEntries(Object.entries(SETS.en).map(([k, v]) => [k, v[0]]));
 
 export function starterPhrases(lang) {
@@ -279,6 +353,7 @@ export function starterPhrases(lang) {
       essential: order < ESSENTIAL_COUNT,
       custom: false,
       pinned: false,
+      aliases: aliasesFor(lang, c.id),
     });
   });
   return out;

@@ -1,7 +1,7 @@
 // The user's voice profile: phrases, recordings (features + audio), what
 // speech AI heard each time, personal words, history and settings.
 import { openStorage } from './db.js';
-import { starterPhrases, URGENT_WORDS } from './data/phrases.js';
+import { aliasesFor, starterPhrases, URGENT_WORDS } from './data/phrases.js';
 import { DEMO_HEARD, demoHistory } from './data/demo.js';
 import { toMatchKey } from './engine/translit.js';
 import { calibrate } from './engine/acoustic.js';
@@ -197,6 +197,7 @@ class Profile {
       roman: p.roman,
       key: toMatchKey(p.text),
       romanKey: p.roman ? toMatchKey(p.roman) : '',
+      aliasKeys: (p.aliases || aliasesFor(p.lang, p.concept)).map(toMatchKey),
     }));
     const examples = [];
     for (const p of this.phrasesFor(lang)) {
