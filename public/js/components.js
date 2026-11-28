@@ -110,6 +110,24 @@ export function listenButton(text, lang) {
   );
 }
 
+// A button that opens the file picker for audio (a real <input type="file">,
+// so it works with keyboards, screen readers and automation).
+export function audioFileButton(text, onFiles, { multiple = false, cls = 'btn ghost', accept = 'audio/*,.wav,.mp3,.m4a,.ogg,.opus,.aac,.webm' } = {}) {
+  const input = h('input', {
+    type: 'file',
+    accept,
+    multiple,
+    class: 'visually-hidden',
+    'aria-label': text,
+    onchange: async () => {
+      const files = [...(input.files || [])];
+      input.value = '';
+      if (files.length) await onFiles(files);
+    },
+  });
+  return h('label', { class: `${cls} file-btn` }, input, icon('upload', 20), h('span', null, text));
+}
+
 export function familyPhoneDigits() {
   const d = (profile.settings.familyPhone || '').replace(/\D/g, '');
   if (!d) return '';

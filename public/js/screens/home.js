@@ -9,7 +9,8 @@ import { BrowserASR, speak, stopSpeaking } from '../speech.js';
 import { langOf } from '../data/languages.js';
 import { ESSENTIAL_COUNT } from '../data/phrases.js';
 import { t, en, tIn, hasUiStrings } from '../i18n.js';
-import { micErrorMessage, phraseTile } from '../components.js';
+import { audioFileButton, micErrorMessage, phraseTile } from '../components.js';
+import { decodeAudioFile } from '../audio/decode.js';
 
 const STAGES = [
   ['acoustic', 'Your sound model', 'on-device'],
@@ -76,7 +77,7 @@ export function renderHome(root) {
     banner = h(
       'div',
       { class: 'banner soft' },
-      h('span', null, `${stats.taught} of ${ESSENTIAL_COUNT} essential phrases taught.`),
+      h('span', null, `${stats.taught} phrase${stats.taught === 1 ? '' : 's'} taught. Teach at least ${ESSENTIAL_COUNT} for everyday use.`),
       h('button', { class: 'btn ghost small', onclick: () => go('teach') }, 'Teach more')
     );
   }
@@ -203,6 +204,7 @@ export function renderHome(root) {
     if (destroyed) return;
     setState('idle');
     if (result.status === 'silence') return tell('notHeard');
+    if (result.quality === 'long') return tell('tooLong');
     if ((result.quality === 'noisy' || result.quality === 'loud') && result.confidence < 0.45) {
       return tell(result.quality === 'loud' ? 'tooLoud' : 'tooNoisy');
     }
@@ -254,12 +256,27 @@ export function renderHome(root) {
     h('p', { class: 'muted small' }, 'This simulates a speech-to-text transcript, so you can see how the personal history turns garbled text into what the person meant.')
   );
 
+  const fileBtn = audioFileButton(
+    t('useRecording'),
+    async ([file]) => {
+      if (state !== 'idle') return;
+      status.textContent = `Reading ${file.name}…`;
+      try {
+        const samples = await decodeAudioFile(file);
+        await run({ samples, fromFile: true });
+      } catch (err) {
+        status.textContent = err.message;
+      }
+    },
+    { cls: 'btn ghost small' }
+  );
+
   root.append(
     h(
       'section',
       { class: 'home' },
       banner,
-      h('div', { class: 'mic-area' }, micBtn, status, live, pipeline),
+      h('div', { class: 'mic-area' }, micBtn, status, live, pipeline, h('div', { class: 'file-row' }, fileBtn)),
       quickSection,
       typedForm
     )

@@ -1,7 +1,7 @@
 // "Teach my voice": the user says each everyday phrase their own way. Each
 // recording becomes a sound template; what speech AI heard becomes a text
 // clue. Essentials first, so the app is useful after 10 phrases.
-import { h, icon, toast } from '../ui.js';
+import { setChildren, h, icon, toast } from '../ui.js';
 import { app, go } from '../state.js';
 import { profile } from '../profile.js';
 import { recorder } from '../audio/recorder.js';
@@ -12,7 +12,8 @@ import { BrowserASR, speak, stopSpeaking } from '../speech.js';
 import { langOf } from '../data/languages.js';
 import { ESSENTIAL_COUNT } from '../data/phrases.js';
 import { t, tIn, hasUiStrings } from '../i18n.js';
-import { micErrorMessage, phraseText } from '../components.js';
+import { audioFileButton, micErrorMessage, phraseText } from '../components.js';
+import { decodeAudioFile } from '../audio/decode.js';
 import { engineLabel } from '../engine/recognizer.js';
 
 export function renderTeach(root, params = {}) {
@@ -64,13 +65,14 @@ export function renderTeach(root, params = {}) {
     const p = list[index];
     got = 0;
     const existing = profile.recordingsFor(p.id).length;
-    body.replaceChildren(
+    setChildren(body, 
       card,
       dots,
       h('p', { class: 'hint' }, icon('sparkles', 16), ' ', t('sayYourWay')),
       h('div', { class: 'rec-wrap' }, recBtn),
       status,
       heard,
+      h('div', { class: 'file-row' }, audioFileButton(t('useVoiceNote'), onFiles, { multiple: true, cls: 'btn ghost small' })),
       h(
         'div',
         { class: 'teach-actions' },
@@ -80,20 +82,20 @@ export function renderTeach(root, params = {}) {
         h('button', { class: 'btn ghost', onclick: () => finish(true) }, t('doneForNow'))
       )
     );
-    card.replaceChildren(
+    setChildren(card, 
       h('div', { class: 'teach-icon', 'aria-hidden': 'true' }, p.icon || '💬'),
       phraseText(p, { size: 'xl' }),
-      p.urgent ? h('span', { class: 'badge danger' }, 'Emergency phrase') : null,
+      p.urgent ? h('span', { class: 'badge danger' }, t('emergencyPhrase')) : null,
       existing ? h('span', { class: 'badge' }, `${existing} recording${existing > 1 ? 's' : ''} already`) : null
     );
-    heard.replaceChildren();
+    setChildren(heard, );
     status.textContent = t('tapToSpeak');
     updateDots();
     updateProgress();
   }
 
   function updateDots() {
-    dots.replaceChildren(...Array.from({ length: reps }, (_, i) => h('span', { class: `dot${i < got ? ' done' : ''}` })));
+    setChildren(dots, ...Array.from({ length: reps }, (_, i) => h('span', { class: `dot${i < got ? ' done' : ''}` })));
   }
 
   function updateProgress() {
@@ -114,7 +116,6 @@ export function renderTeach(root, params = {}) {
     if (busy) return;
     busy = true;
     stopSpeaking();
-    const phrase = list[index];
     recBtn.classList.add('recording');
     status.textContent = t('listening');
     let asr = null;
@@ -143,15 +144,47 @@ export function renderTeach(root, params = {}) {
       busy = false;
       return;
     }
+    const accepted = await learn(rec.samples, browserText);
+    busy = false;
+    if (accepted) await afterAccepted();
+  }
 
-    const { feat, analysis, trimmed } = extractFeatures(rec.samples, SR);
+  // Teach from audio files, e.g. WhatsApp voice notes of the person saying this phrase.
+  async function onFiles(files) {
+    if (busy) return;
+    busy = true;
+    stopSpeaking();
+    const phraseId = list[index].id;
+    let ok = 0;
+    for (const file of files) {
+      if (destroyed || list[index].id !== phraseId) break;
+      status.textContent = `Reading ${file.name}…`;
+      try {
+        if (await learn(await decodeAudioFile(file), '', { quiet: true })) ok++;
+      } catch (err) {
+        toast(err.message, 'error');
+      }
+    }
+    busy = false;
+    if (destroyed) return;
+    if (!ok) {
+      status.textContent = 'That recording could not be used. Please try another one, or record with the microphone.';
+      return;
+    }
+    toast(`Learned from ${ok} recording${ok > 1 ? 's' : ''}.`);
+    if (got >= reps) await afterAccepted();
+  }
+
+  // Shared by microphone and files. Returns true if the recording was kept.
+  async function learn(samples, browserText, { quiet = false } = {}) {
+    const phrase = list[index];
+    const { feat, analysis, trimmed } = extractFeatures(samples, SR);
     const quality = qualityCheck(analysis);
     if (quality !== 'ok') {
-      const msg = quality === 'silence' ? say('notHeard') : quality === 'loud' ? say('tooLoud') : say('tooNoisy');
+      const msg = say({ silence: 'notHeard', long: 'tooLong', loud: 'tooLoud', noisy: 'tooNoisy' }[quality]);
       status.textContent = msg;
-      busy = false;
-      await speak(msg, lang, voiceOpts());
-      return;
+      if (!quiet) await speak(msg, lang, voiceOpts());
+      return false;
     }
 
     const wav = encodeWav(trimmed, SR);
@@ -179,12 +212,14 @@ export function renderTeach(root, params = {}) {
     got++;
     updateDots();
     updateProgress();
-    if (got < reps) {
-      status.textContent = 'Good. Once more, the same way.';
-      busy = false;
-      return;
-    }
+    if (got < reps) status.textContent = say('onceMore');
+    return true;
+  }
+
+  async function afterAccepted() {
+    if (got < reps || destroyed) return;
     status.textContent = say('good');
+    busy = true;
     await speak(say('good'), lang, voiceOpts());
     busy = false;
     if (destroyed) return;
@@ -193,7 +228,7 @@ export function renderTeach(root, params = {}) {
 
   function showHeard(list2) {
     if (!list2.length) return;
-    heard.replaceChildren(
+    setChildren(heard, 
       h('span', { class: 'heard-label' }, 'Standard speech AI heard:'),
       ...list2.map((x) => h('span', { class: 'heard-item' }, h('b', null, engineLabel(x.engine)), ` "${x.text}"`)),
       h('span', { class: 'heard-note' }, 'Saved as a clue: next time it hears this, Apni Awaaz will know what you mean.')
@@ -214,7 +249,7 @@ export function renderTeach(root, params = {}) {
   }
 
   function showMilestone(next) {
-    body.replaceChildren(
+    setChildren(body, 
       h(
         'div',
         { class: 'milestone card' },
@@ -248,7 +283,7 @@ export function renderTeach(root, params = {}) {
     stopSpeaking();
     const recs = profile.templatesFor(lang).length;
     if (recs >= 2) {
-      body.replaceChildren(h('div', { class: 'card center' }, h('div', { class: 'spinner' }), h('p', null, 'Checking your voice profile…')));
+      setChildren(body, h('div', { class: 'card center' }, h('div', { class: 'spinner' }), h('p', null, 'Checking your voice profile…')));
       try {
         const c = await profile.recalibrate(lang);
         if (c?.selfAccuracy != null && !early) toast(`Voice profile self-test: ${Math.round(c.selfAccuracy * 100)}% recognised correctly.`);
