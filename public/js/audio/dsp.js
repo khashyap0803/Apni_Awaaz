@@ -73,13 +73,16 @@ export function rmsDb(block) {
 
 // Default for keeping only the phrase when the room makes other sounds (a tap,
 // a door, someone talking a few seconds later): start from the loudest burst
-// of sound, then add neighbours that are close in time, or a little further
-// away but nearly as loud. Long pauses inside slow speech stay in the phrase.
-export const REGION = Object.freeze({ nearMs: 300, gapMs: 1000, withinDb: 15 });
+// of sound, then add neighbours up to two seconds away that are close in
+// time, nearly as loud, or long enough to be a word. Severe dysarthric speech
+// pauses for more than a second between words ("abbaayiki ... phone cheyyi"),
+// and a 1 s limit cut those phrases in half. Short quiet taps, and anything
+// more than two seconds away, are dropped.
+export const REGION = Object.freeze({ nearMs: 300, gapMs: 2000, withinDb: 15, wordMs: 150 });
 
 // frames: per-frame dB; on(f): frame f is above the trim threshold.
 // Returns [first, last] frame of the phrase, or null if nothing is on.
-export function speechRegion(db, on, frameMs, { nearMs, gapMs, withinDb } = REGION) {
+export function speechRegion(db, on, frameMs, { nearMs, gapMs, withinDb, wordMs = Infinity } = REGION) {
   const segs = [];
   let cur = null;
   for (let f = 0; f < db.length; f++) {
@@ -104,7 +107,8 @@ export function speechRegion(db, on, frameMs, { nearMs, gapMs, withinDb } = REGI
       if (g.start >= first && g.end <= last) continue;
       const gapF = g.start > last ? g.start - last : first - g.end;
       const ms = gapF * frameMs;
-      if (ms <= nearMs || (ms <= gapMs && g.peak >= main.peak - withinDb)) {
+      const lengthMs = (g.end - g.start + 1) * frameMs;
+      if (ms <= nearMs || (ms <= gapMs && (g.peak >= main.peak - withinDb || lengthMs >= wordMs))) {
         first = Math.min(first, g.start);
         last = Math.max(last, g.end);
         grew = true;

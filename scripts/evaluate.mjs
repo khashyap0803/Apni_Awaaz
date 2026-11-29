@@ -31,16 +31,16 @@ const opt = (name, fallback) => {
   return i >= 0 ? args[i + 1] : fallback;
 };
 if (!root) {
-  console.error('Usage: node scripts/evaluate.mjs <root> [--templates 2] [--vocab 30] [--region off|near,gap,db] [--json out.json]');
+  console.error('Usage: node scripts/evaluate.mjs <root> [--templates 2] [--vocab 30] [--region off|near,gap,db[,wordMs]] [--json out.json]');
   process.exit(1);
 }
 const K = Number(opt('templates', 2));
 const VOCAB = Number(opt('vocab', 0)) || Infinity;
 const jsonOut = opt('json', null);
 // --region off: keep every sound above the threshold (the old trimming).
-// --region near,gap,db: tune how the phrase is separated from other room sounds.
+// --region near,gap,db[,wordMs]: tune how the phrase is separated from other room sounds.
 const regionArg = opt('region', null);
-const region = regionArg === 'off' ? null : regionArg ? Object.fromEntries(['nearMs', 'gapMs', 'withinDb'].map((k, i) => [k, Number(regionArg.split(',')[i])])) : REGION;
+const region = regionArg === 'off' ? null : regionArg ? Object.fromEntries(['nearMs', 'gapMs', 'withinDb', 'wordMs'].map((k, i) => [k, Number(regionArg.split(',')[i] ?? Infinity)])) : REGION;
 
 const dirs = (p) => readdirSync(p).filter((d) => statSync(path.join(p, d)).isDirectory()).sort();
 

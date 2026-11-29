@@ -93,7 +93,7 @@ test('WAV reader fails clearly on empty, non-WAV and 24-bit files, and survives 
   assert.equal(cut.samples.length, 1000);
 });
 
-test('trimming keeps a slow phrase with a long pause, and drops a room sound two seconds later', () => {
+test('trimming keeps a slow phrase with a long pause, and drops a room sound three seconds later', () => {
   const sr = SR;
   const silence = (s) => new Float32Array(Math.round(s * sr));
   const join = (...parts) => {
@@ -106,17 +106,18 @@ test('trimming keeps a slow phrase with a long pause, and drops a room sound two
     return out;
   };
   const w1 = word(['a', 'i'], { pad: 0 });
-  const w2 = word(['u', 'o'], { pad: 0 });
-  // A short loud "tap" two seconds after the phrase.
+  // The second word after a 1.3 s pause and 12 dB quieter, as in severe dysarthria
+  // ("abbaayiki ... phone cheyyi"): a 1 s limit used to cut it off.
+  const w2 = word(['u', 'o'], { pad: 0 }).map((v) => v * 0.25);
   const tap = new Float32Array(Math.round(0.12 * sr));
   for (let i = 0; i < tap.length; i++) tap[i] = Math.sin(i * 1.7) * 0.25 * Math.exp(-i / 600);
-  const x = join(silence(0.5), w1, silence(0.8), w2, silence(2), tap, silence(0.5));
+  const x = join(silence(0.5), w1, silence(1.3), w2, silence(3), tap, silence(0.5));
   for (let i = 0; i < x.length; i++) x[i] += (((i * 7919) % 997) / 997 - 0.5) * 0.002;
   const a = analyzeSignal(x);
-  const phraseEnd = (0.5 * sr + w1.length + 0.8 * sr + w2.length);
+  const phraseEnd = 0.5 * sr + w1.length + 1.3 * sr + w2.length;
   assert.ok(a.start < 0.5 * sr, 'starts before the first word');
-  assert.ok(a.end >= phraseEnd, 'the second word after the pause is kept');
+  assert.ok(a.end >= phraseEnd, 'the quiet second word after the long pause is kept');
   assert.ok(a.end < phraseEnd + 1.2 * sr, `the tap is dropped (end ${(a.end / sr).toFixed(2)} s)`);
-  // The old behaviour, for comparison: everything up to the tap.
-  assert.ok(analyzeSignal(x, SR, null).end > phraseEnd + 1.9 * sr);
+  // Without the phrase rule, everything up to the tap is kept.
+  assert.ok(analyzeSignal(x, SR, null).end > phraseEnd + 2.9 * sr);
 });
