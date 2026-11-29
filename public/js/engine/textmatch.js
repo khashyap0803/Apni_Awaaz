@@ -61,11 +61,21 @@ export function textSimilarity(a, b) {
 
 // phrases: [{ id, text, roman, aliases? }]; examples: [{ phraseId, heard }]
 // Returns [{ phraseId, score, via }] best first.
+// A transcript of one short sound ("aa", "mm", "haa") says almost nothing:
+// with slurred speech, speech-to-text returns it for many different phrases.
+// Below about five letters, a match counts for proportionally less.
+export function informativeness(key) {
+  const letters = key.replace(/ /g, '').length;
+  return Math.min(1, letters / 5);
+}
+
 export function scoreTranscript(transcript, phrases, examples = []) {
   const key = toMatchKey(transcript);
   if (!key) return [];
+  const info = informativeness(key);
   const best = new Map();
-  const consider = (phraseId, score, via) => {
+  const consider = (phraseId, raw, via) => {
+    const score = raw * info;
     const cur = best.get(phraseId);
     if (!cur || score > cur.score) best.set(phraseId, { phraseId, score, via });
   };

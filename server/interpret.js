@@ -15,6 +15,7 @@ Rules:
 - Reply in their language and the same script their history uses. Keep English words as spoken in mixed speech.
 - Keep sentences short and natural, like the examples. Never add facts they did not say.
 - If the transcript is empty or noise, rely on the sound matcher and lower your confidence.
+- A transcript of one short sound ("aa", "mm", "ఆ", "हाँ" alone) or one that appears in the history of several different phrases tells you almost nothing: then follow the sound matcher's top candidate unless something else clearly points elsewhere.
 - "urgent" is true only if the meaning is about pain, a fall, breathing trouble, chest pain, bleeding or asking for urgent help.
 Return ONLY a JSON object:
 {"best_guess": string, "alternatives": [string, string], "confidence": number between 0 and 1, "matched_phrase_id": string or null, "urgent": boolean, "note": string (max 12 English words explaining why)}`;

@@ -209,7 +209,12 @@ export function renderHome(root) {
     const browserText = asr ? await asr.stop() : '';
     asr = null;
     if (destroyed) return;
-    if (!rec) return setState('idle');
+    if (!rec) {
+      // Cancelled, e.g. the app was hidden: the microphone closes by design.
+      setState('idle');
+      status.textContent = t('tapToSpeak');
+      return;
+    }
     await run({ samples: rec.samples, browserText });
   }
 

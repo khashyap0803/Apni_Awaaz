@@ -54,7 +54,10 @@ export function fuse({ phrases, acoustic = null, text = null, llm = null }) {
       const c = phraseCand(r.phraseId);
       if (c) c.parts.text = r.p;
     }
-    if (text.strength > 0.3) tops.text = text.list[0].phraseId;
+    // A transcript that matches several phrases equally well (the same mumble
+    // was heard for each of them before) names no winner.
+    const tied = text.list[1] && text.list[0].score - text.list[1].score < 0.02;
+    if (text.strength > 0.3 && !tied) tops.text = text.list[0].phraseId;
   }
   if (llm?.best_guess) {
     active.push('llm');

@@ -164,3 +164,28 @@ test('fusion: a garbled transcript that matches nothing does not drag down agree
   const strong = textPosterior([{ phraseId: 'te:tea', score: 0.95, via: 'history' }]);
   assert.ok(fuse({ phrases, acoustic, llm, text: strong }).confidence < without.confidence - 0.1);
 });
+
+test('a one-syllable transcript heard for several phrases does not overrule the sound model', () => {
+  // Real microphone test: Sarvam heard only "ఆ." for "help", and "ఆ." was in the
+  // history of water and yes, so the text engine voted water and won.
+  const list = [
+    { id: 'te:water', text: 'నాకు నీళ్ళు కావాలి' },
+    { id: 'te:yes', text: 'అవును' },
+    { id: 'te:help', text: 'సహాయం చేయండి' },
+  ];
+  const phrases = new Map(list.map((p) => [p.id, p]));
+  const examples = [
+    { phraseId: 'te:water', heard: 'ఆ.' },
+    { phraseId: 'te:yes', heard: 'ఆ.' },
+    { phraseId: 'te:help', heard: 'ఆహా!' },
+  ];
+  const scored = scoreTranscript('ఆ.', list, examples);
+  assert.ok(scored[0].score < 0.4, `a lone "aa" is weak evidence (${scored[0].score.toFixed(2)})`);
+  const text = textPosterior(scored);
+  const acoustic = { list: [{ phraseId: 'te:help', p: 0.55 }, { phraseId: 'te:water', p: 0.2 }, { phraseId: 'te:yes', p: 0.1 }] };
+  const out = fuse({ phrases, acoustic, text });
+  assert.equal(out.candidates[0].phraseId, 'te:help');
+  assert.equal(out.tops.text, undefined, 'no text winner');
+  // A real word still counts in full.
+  assert.ok(scoreTranscript('కాదు', [{ id: 'te:no', text: 'కాదు' }], [])[0].score > 0.7);
+});
