@@ -127,7 +127,7 @@ The core, the personal sound model, is our own code and runs on the phone. Cloud
 npm test     # or: node --test
 ```
 
-57 tests, passing on Node 20 (the Docker image) and Node 24:
+60 tests, passing on Node 20 (the Docker image) and Node 24:
 - DSP: FFT, resampling, voice activity, MFCC, DTW on synthetic voices (slower, lower, noisier repeats), WAV reading.
 - Text: transliteration across scripts, history matching, yes/no detection.
 - Telugu and Hindi: all phrases, code-mixed transcripts ("naaku water kaavali", "मुझे water चाहिए"), alternative wordings, demo data.
@@ -151,7 +151,13 @@ Examples:
 - Sarvam heard ఊపిరి ఆడటం లేదు ("I can't breathe") as "ఇది ఐరన్ మూడ్"; Apni Awaaz understood it.
 - Sarvam heard "I am in pain" as "I am in Spain".
 
-Each utterance took 0.2–1.2 s. The one miss came with 30% confidence, so the app offered alternatives instead of a confident wrong answer. Details are in [docs/EVALUATION.md](docs/EVALUATION.md#sample-recordings-imitated-dysarthric-speech-in-telugu-hindi-and-english).
+Each utterance took 0.2–1.2 s. The one miss came with 30% confidence, so the app offered alternatives instead of a confident wrong answer.
+
+**Through a real microphone, in a noisy room.** We played the Telugu recordings from a computer's speakers into its webcam microphone, on the live site, and taught and tested by voice:
+- Apni Awaaz got **8 of 10** right (9 of 10 in the top 3);
+- Sarvam alone got **2 of 10** on the same audio.
+
+That test found and fixed four problems the digital tests could not, from the browser's noise filter to one-syllable transcripts misleading the LLM. See [EVALUATION.md](docs/EVALUATION.md#through-a-real-microphone-in-a-noisy-room). Details are in [docs/EVALUATION.md](docs/EVALUATION.md#sample-recordings-imitated-dysarthric-speech-in-telugu-hindi-and-english).
 
 ## Accuracy on real dysarthric speech
 

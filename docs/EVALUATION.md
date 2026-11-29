@@ -162,6 +162,34 @@ The LLM was called in 19 of 30 cases, only when the on-device engines were unsur
 
 **What this testing changed.** When the transcript matched nothing in the person's history (heavily garbled speech), the history engine still counted as an engine that backed none of the phrases. That pulled the confidence down even when the sound model and the LLM agreed: "I want water" showed 65%. Now the history engine's weight follows how strong its best match is. The same utterance shows 83%, and a strong history match for a *different* phrase still lowers the confidence (`tests/engine.test.js`).
 
+## Through a real microphone, in a noisy room
+
+Everything above fed audio to the app digitally. To test real life, we played the Telugu sample recordings from a computer's speakers into its USB webcam microphone. The app was the live HTTPS site in Chrome. The room was not quiet: there were taps, voices, and a phone reminder that announced "It's 7:45 AM" in the middle of a take. We taught the 10 essentials by voice on the Teach screen (two takes each), then pressed the big button for each of the 10 test takes.
+
+This found four problems that digital tests could not. Each was fixed and re-tested the same way:
+
+| Found | Fix |
+|---|---|
+| The browser's noise suppression and auto gain changed every take differently. Auto gain also lifted room sounds in the pauses, so recordings ran to the 10-second limit. | These filters are now off by default; Settings → *Browser noise filter* turns them back on for steady noise. Recordings now end by themselves when the phrase ends. |
+| Trimming kept every sound above the threshold, so a tap two seconds after a phrase became part of its template. | Keep the loudest burst, plus neighbouring sounds that are close in time or nearly as loud, so long pauses inside slow speech stay. On TORGO this did not hurt: 80.6 → 81.7% (10 words), 58.5 → 59.3% (all words). |
+| When Sarvam heard only "ఆ." ("aa"), that matched the history of several phrases and outvoted a correct sound match. | Matches on transcripts of under about five letters count for less, and a transcript tied between phrases names no winner. |
+| The LLM, given only "ఆ.", guessed from the history and overruled the sound model. | The LLM is asked only when speech-to-text heard actual words. |
+
+The app's self-test on the 20 microphone recordings went from **6/20 to 14/20**. The final run:
+
+| Through the microphone | First guess right | Right in the top 3 |
+|---|---|---|
+| Before the fixes | self-test 30% | |
+| After the audio fixes | 6 / 10 | 8 / 10 |
+| After the transcript fixes | **8 / 10** | **9 / 10** |
+| Sarvam speech-to-text alone, same audio | 2 / 10 | |
+
+Each sentence took 0.2–2.1 s. The two misses were:
+- "call my son", taken for "medicine" (sound model and LLM agreed, at 50%);
+- "I am fine", shown at only 15% confidence, so the app offered the phrase list instead of a confident wrong answer.
+
+A speaker 30 cm from a webcam microphone in a busy room is harder than a person speaking into a phone they hold.
+
 ## Limitations
 
 - TORGO speakers speak English. We found no openly downloadable Indian-language dysarthric corpus:
