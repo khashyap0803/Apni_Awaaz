@@ -100,7 +100,10 @@ function banner(cfg) {
   ].join('\n');
 }
 
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+// Started directly (node server/index.js) or by a process manager: pm2 runs
+// its own launcher as argv[1] and passes the real script in pm_exec_path.
+const entry = process.env.pm_exec_path || process.argv[1];
+const isMain = !!entry && path.resolve(entry) === fileURLToPath(import.meta.url);
 if (isMain) {
   loadEnv(path.join(ROOT, '.env'));
   const cfg = getConfig();
