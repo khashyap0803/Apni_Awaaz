@@ -8,7 +8,8 @@
 import { extractFeatures, qualityCheck, SR } from '../audio/dsp.js';
 import { encodeWav } from '../audio/wav.js';
 import { rankPhrases, acousticPosterior } from './acoustic.js';
-import { scoreTranscript, textSimilarity } from './textmatch.js';
+import { informativeness, scoreTranscript, textSimilarity } from './textmatch.js';
+import { toMatchKey } from './translit.js';
 import { fuse, textPosterior } from './fusion.js';
 import { api } from '../api.js';
 import { profile } from '../profile.js';
@@ -37,6 +38,11 @@ export function llmNeeded(prelim) {
   const { acoustic, text } = prelim.tops;
   if (acoustic && text && acoustic === text && prelim.confidence >= 0.8) return false;
   return prelim.confidence < 0.92;
+}
+
+// At least one transcript with a real word (three letters or more), not just "aa" or "mm".
+export function hasWordsToInterpret(transcripts) {
+  return transcripts.some((t) => informativeness(toMatchKey(t.text || '')) >= 0.6);
 }
 
 // Only the history that matters for this guess: fewer tokens, fewer rate limits.
@@ -129,12 +135,17 @@ export async function recognize(input, { lang, onStage = () => {} }) {
     result.text = textPosterior(textScores(result.transcripts, idx));
   }
 
-  // 5: LLM, only when the on-device engines are not already sure
+  // 5: LLM, only when the on-device engines are not already sure, and only
+  // when speech-to-text heard actual words. Given a lone "aa", it guesses from
+  // the history and, in the real microphone test, overruled a correct sound match.
   const prelim = fuse({ phrases, acoustic: result.acoustic, text: result.text });
   const needLlm = llmNeeded(prelim);
+  const hasWords = hasWordsToInterpret(result.transcripts);
   if (api.llm && !needLlm) {
     onStage('llm', 'skip', { reason: 'not needed, already sure' });
-  } else if (api.llm && (result.transcripts.length || result.acoustic)) {
+  } else if (api.llm && !hasWords) {
+    onStage('llm', 'skip', { reason: 'no words to interpret' });
+  } else if (api.llm) {
     onStage('llm', 'run');
     const t = performance.now();
     try {

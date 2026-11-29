@@ -189,3 +189,12 @@ test('a one-syllable transcript heard for several phrases does not overrule the 
   // A real word still counts in full.
   assert.ok(scoreTranscript('కాదు', [{ id: 'te:no', text: 'కాదు' }], [])[0].score > 0.7);
 });
+
+test('the LLM is only asked when speech-to-text heard real words', async () => {
+  const { hasWordsToInterpret } = await import('../public/js/engine/recognizer.js');
+  assert.equal(hasWordsToInterpret([{ engine: 'sarvam', text: 'ఆ.' }]), false);
+  assert.equal(hasWordsToInterpret([{ engine: 'sarvam', text: 'mm' }]), false);
+  assert.equal(hasWordsToInterpret([]), false);
+  assert.equal(hasWordsToInterpret([{ engine: 'sarvam', text: 'కాదు.' }]), true);
+  assert.equal(hasWordsToInterpret([{ engine: 'typed', text: 'pani chai' }]), true);
+});
