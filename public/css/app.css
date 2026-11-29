@@ -1591,3 +1591,14 @@ label.check input {
     display: none;
   }
 }
+
+/* Settings: microphone picker */
+.mic-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 4px 0 16px;
+}
+.mic-row select {
+  max-width: 100%;
+}

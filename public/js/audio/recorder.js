@@ -24,6 +24,23 @@ export class MicRecorder {
     // auto gain lifts room sounds in the pauses. Tested through a real
     // microphone: off made two takes of a phrase match far more often.
     this.browserFilters = false;
+    // A microphone the person chose in Settings (a plug-in or headset mic).
+    // Without it, Chrome keeps using whichever mic was picked at the
+    // permission prompt, even after the person plugs in a better one.
+    this.deviceId = null;
+  }
+
+  setDevice(id) {
+    if ((this.deviceId || null) === (id || null)) return;
+    this.deviceId = id || null;
+    this.release();
+  }
+
+  // Microphones the browser can see; labels appear once permission is given.
+  static async inputs() {
+    if (!navigator.mediaDevices?.enumerateDevices) return [];
+    const all = await navigator.mediaDevices.enumerateDevices();
+    return all.filter((d) => d.kind === 'audioinput' && d.deviceId !== 'communications');
   }
 
   setBrowserFilters(on) {
@@ -42,9 +59,14 @@ export class MicRecorder {
     if (!this.stream || this.stream.getAudioTracks().every((t) => t.readyState === 'ended')) {
       try {
         const f = this.browserFilters;
-        this.stream = await navigator.mediaDevices.getUserMedia({
-          audio: { channelCount: 1, echoCancellation: f, noiseSuppression: f, autoGainControl: f },
-        });
+        const audio = { channelCount: 1, echoCancellation: f, noiseSuppression: f, autoGainControl: f };
+        try {
+          this.stream = await navigator.mediaDevices.getUserMedia({ audio: this.deviceId ? { ...audio, deviceId: { exact: this.deviceId } } : audio });
+        } catch (err) {
+          // The chosen microphone was unplugged: use the default one instead.
+          if (!this.deviceId || !['OverconstrainedError', 'NotFoundError', 'NotReadableError'].includes(err?.name)) throw err;
+          this.stream = await navigator.mediaDevices.getUserMedia({ audio });
+        }
       } catch (err) {
         if (err?.name === 'NotAllowedError' || err?.name === 'SecurityError') throw new MicError('denied', 'Microphone permission was denied.');
         if (err?.name === 'NotFoundError') throw new MicError('nomic', 'No microphone was found.');

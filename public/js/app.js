@@ -130,6 +130,7 @@ async function boot() {
 
   await profile.load();
   recorder.setBrowserFilters(profile.settings.browserFilters);
+  recorder.setDevice(profile.settings.micDeviceId);
   app.lang = profile.settings.lang || 'te';
   setUiLang(app.lang);
   if (profile.settings.lang) await profile.ensureStarter(app.lang);

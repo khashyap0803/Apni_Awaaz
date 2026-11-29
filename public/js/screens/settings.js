@@ -7,7 +7,29 @@ import { LANGUAGES, langOf } from '../data/languages.js';
 import { speak, hasDeviceVoice } from '../speech.js';
 import { t } from '../i18n.js';
 import { engineStatusList } from '../components.js';
-import { recorder } from '../audio/recorder.js';
+import { recorder, MicRecorder } from '../audio/recorder.js';
+
+// Microphone choice: Chrome otherwise keeps the mic picked at the permission
+// prompt, even after a better one is plugged in.
+function micPicker() {
+  const select = h('select', { id: 'set-mic', 'aria-label': 'Microphone' }, h('option', { value: '' }, 'Browser default'));
+  const note = h('p', { class: 'muted small' });
+  MicRecorder.inputs().then((list) => {
+    const named = list.filter((d) => d.label);
+    if (!named.length) {
+      note.textContent = 'Allow the microphone once (press the big button on the home screen), then choose it here.';
+      return;
+    }
+    for (const d of named) select.append(h('option', { value: d.deviceId, selected: d.deviceId === profile.settings.micDeviceId }, d.label));
+    note.textContent = 'After changing the microphone, teach your phrases again: each microphone sounds a little different.';
+  });
+  select.addEventListener('change', async () => {
+    await profile.saveSettings({ micDeviceId: select.value });
+    recorder.setDevice(select.value);
+    toast(select.value ? `Microphone: ${select.selectedOptions[0].textContent}` : 'Microphone: browser default');
+  });
+  return h('div', { class: 'mic-row' }, h('label', { for: 'set-mic' }, h('strong', null, 'Microphone')), select, note);
+}
 import { sampleVoiceButton } from './home.js';
 
 function toggle(key, title, help, after) {
@@ -130,6 +152,7 @@ export function renderSettings(root) {
         'div',
         { class: 'card' },
         h('h2', null, 'Listening'),
+        micPicker(),
         slider('pauseMs', 'Wait before stopping', { min: 1200, max: 5000, step: 100, fmt: (v) => `${(v / 1000).toFixed(1)} s pause` }),
         slider('repsPerPhrase', 'Recordings per phrase when teaching', { min: 1, max: 3, step: 1, fmt: (v) => `${v}×` }),
         toggle('voiceConfirm', 'Answer yes / no by voice', 'After reading a guess back, listen for "avunu", "haan" or "yes".'),

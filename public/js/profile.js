@@ -21,6 +21,7 @@ export const DEFAULT_SETTINGS = {
   keepAudio: true,
   cloudVoice: true,
   browserFilters: false, // the browser's noise suppression / auto gain (see recorder.js)
+  micDeviceId: '', // '' = the browser's default microphone
   sampleVoice: {}, // languages with a sample voice loaded (samples.js)
 };
 
