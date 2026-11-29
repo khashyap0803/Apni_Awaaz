@@ -45,6 +45,7 @@ const COOLDOWN_MS = 20000;
 
 export function createApi(cfg) {
   const limiter = new RateLimiter({ perMinute: cfg.rateLimitPerMin });
+  const globalLimiter = new RateLimiter({ perMinute: cfg.globalRateLimitPerMin || 240 });
   // After a rate limit, skip that provider for a while instead of failing every request.
   const cooldown = new Map();
   const coolingDown = (name) => (cooldown.get(name) || 0) > Date.now();
@@ -129,6 +130,8 @@ export function createApi(cfg) {
     const body = await readJson(req, 512 * 1024);
     if (!cfg.groqKey) return sendJson(res, 200, { configured: false, message: 'LLM key not set (GROQ_API_KEY).' });
     if (coolingDown('llm')) throw new HttpError(503, 'busy (rate limit), try again shortly');
+    const has = (k) => Array.isArray(body[k]) && body[k].length > 0;
+    if (!has('transcripts') && !has('candidates')) throw new HttpError(400, 'transcripts or candidates are required');
     const t0 = Date.now();
     const messages = buildInterpretMessages(body);
     let out;
@@ -150,15 +153,22 @@ export function createApi(cfg) {
     const lang = serverLang(body.lang);
     if (!cfg.sarvamKey) return sendJson(res, 200, { configured: false, message: 'Text-to-speech key not set (SARVAM_API_KEY).' });
     if (!lang?.tts) return sendJson(res, 200, { configured: false, message: 'Cloud voice not available for this language.' });
-    const audio = await sarvamSpeak({
-      key: cfg.sarvamKey,
-      model: cfg.sarvamTtsModel,
-      speaker: cfg.sarvamTtsSpeaker,
-      text,
-      languageCode: lang.tts,
-      pace: body.pace,
-      timeoutMs: cfg.providerTimeoutMs,
-    });
+    if (coolingDown('tts')) throw new HttpError(503, 'busy (rate limit), try again shortly');
+    let audio;
+    try {
+      audio = await sarvamSpeak({
+        key: cfg.sarvamKey,
+        model: cfg.sarvamTtsModel,
+        speaker: cfg.sarvamTtsSpeaker,
+        text,
+        languageCode: lang.tts,
+        pace: body.pace,
+        timeoutMs: cfg.providerTimeoutMs,
+      });
+    } catch (err) {
+      noteFailure('tts', err);
+      throw err;
+    }
     res.writeHead(200, { 'Content-Type': 'audio/wav', 'Content-Length': audio.length, 'Cache-Control': 'private, max-age=86400' });
     res.end(audio);
   }
@@ -169,7 +179,8 @@ export function createApi(cfg) {
       if (route === 'GET /api/status') {
         return sendJson(res, 200, { ok: true, app: 'apni-awaaz', version: VERSION, engines: engineStatus(cfg) });
       }
-      if (!limiter.take(clientIp(req))) throw new HttpError(429, 'Too many requests. Please slow down.');
+      if (!limiter.take(clientIp(req, cfg.trustProxy))) throw new HttpError(429, 'Too many requests. Please slow down.');
+      if (!globalLimiter.take('all')) throw new HttpError(429, 'The server is busy. Please try again in a minute.');
       switch (route) {
         case 'POST /api/transcribe':
           return await transcribe(req, res);

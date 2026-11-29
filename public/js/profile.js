@@ -20,6 +20,7 @@ export const DEFAULT_SETTINGS = {
   browserAsr: true,
   keepAudio: true,
   cloudVoice: true,
+  sampleVoice: {}, // languages with a sample voice loaded (samples.js)
 };
 
 const MAX_TEMPLATES_PER_PHRASE = 8;
@@ -217,17 +218,38 @@ class Profile {
     const s = { id: uid('s'), phraseId, lang: p?.lang, feat, audio, heard, source, stats, createdAt: Date.now() };
     this.samples.set(s.id, s);
     await this.store.put('samples', s);
-    // Keep the newest recordings per phrase so matching stays fast on cheap phones.
-    const recs = this.recordingsFor(phraseId);
     this.touch();
-    const extra = this.recordingsFor(phraseId).length - MAX_TEMPLATES_PER_PHRASE * 2;
+    // Keep the newest recordings per phrase so matching stays fast on cheap
+    // phones: drop the oldest ones learned from use first, taught ones last.
+    const recs = this.recordingsFor(phraseId).filter((r) => r.id !== s.id);
+    const extra = recs.length + 1 - MAX_TEMPLATES_PER_PHRASE * 2;
     if (extra > 0) {
-      const drop = recs.filter((r) => r.source !== 'teach').slice(0, extra).map((r) => r.id);
+      const order = [...recs.filter((r) => r.source !== 'teach'), ...recs.filter((r) => r.source === 'teach')];
+      const drop = order.slice(0, extra).map((r) => r.id);
       for (const id of drop) this.samples.delete(id);
       await this.store.deleteMany('samples', drop);
       this.touch();
     }
     return s;
+  }
+
+  // Removes a sample voice loaded with "Try a sample voice" (samples.js).
+  async removeSampleVoice(lang) {
+    const ids = [...this.samples.values()].filter((s) => s.source === 'sample' && (!lang || s.lang === lang)).map((s) => s.id);
+    for (const id of ids) this.samples.delete(id);
+    if (ids.length) await this.store.deleteMany('samples', ids);
+    const flags = { ...(this.settings.sampleVoice || {}) };
+    if (lang) delete flags[lang];
+    await this.saveSettings({ sampleVoice: lang ? flags : {} });
+    if (ids.length && lang) {
+      // The self-test numbers described the removed recordings too.
+      if (this.templatesFor(lang).length >= 2) await this.recalibrate(lang);
+      else if (this.calib[lang]) {
+        delete this.calib[lang];
+        await this.store.delete('kv', `calib:${lang}`);
+        this.touch();
+      }
+    }
   }
 
   async setSampleHeard(sampleId, heard) {

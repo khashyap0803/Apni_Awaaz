@@ -59,8 +59,9 @@ export function buildInterpretMessages(input) {
 
 export function knownPhraseIds(input) {
   const ids = new Set();
-  for (const c of input.candidates || []) if (c?.id) ids.add(String(c.id));
-  for (const e of input.examples || []) if (e?.id) ids.add(String(e.id));
+  const list = (v) => (Array.isArray(v) ? v : []);
+  for (const c of list(input?.candidates)) if (c?.id) ids.add(String(c.id));
+  for (const e of list(input?.examples)) if (e?.id) ids.add(String(e.id));
   return ids;
 }
 

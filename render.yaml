@@ -14,3 +14,6 @@ services:
         sync: false
       - key: RATE_LIMIT_PER_MIN
         value: "30"
+      # Render's proxy sets X-Forwarded-For, so per-visitor rate limits use the real address.
+      - key: TRUST_PROXY
+        value: "1"

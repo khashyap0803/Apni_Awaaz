@@ -79,10 +79,14 @@ export function fuse({ phrases, acoustic = null, text = null, llm = null }) {
     for (const alt of llm.alternatives || []) place(alt, llm.confidence * 0.3);
   }
 
-  const wsum = active.reduce((s, k) => s + WEIGHTS[k], 0);
+  // A transcript that matches nothing in the history (heavily garbled speech)
+  // is not evidence against the other engines: the history engine only gets
+  // as much say as its best match is strong.
+  const weight = { ...WEIGHTS, text: WEIGHTS.text * Math.max(0, Math.min(1, text?.strength ?? 1)) };
+  const wsum = active.reduce((s, k) => s + weight[k], 0);
   for (const c of cands.values()) {
     let s = 0;
-    for (const k of active) s += WEIGHTS[k] * (c.parts[k] || 0);
+    for (const k of active) s += weight[k] * (c.parts[k] || 0);
     c.score = wsum ? s / wsum : 0;
     c.agree = Object.values(tops).filter((k) => k === c.key).length;
     if (c.agree >= 2) c.score = Math.min(1, c.score + 0.1 * (c.agree - 1));
@@ -100,7 +104,8 @@ export function fuse({ phrases, acoustic = null, text = null, llm = null }) {
     confidence = top.score * (0.7 + 0.3 * lead);
     // The sound model is calibrated on real data; text similarity and the
     // LLM's self-reported confidence are not, so alone they count for less.
-    if (active.length === 1) confidence *= SINGLE_ENGINE_TRUST[active[0]];
+    const voters = active.filter((k) => k !== 'text' || text.strength >= 0.15);
+    if (voters.length === 1) confidence *= SINGLE_ENGINE_TRUST[voters[0]];
     confidence = Math.max(0, Math.min(1, confidence));
   }
   return { candidates: list, confidence, bucket: confidenceBucket(confidence), active, tops };

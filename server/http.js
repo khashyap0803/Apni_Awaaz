@@ -51,13 +51,17 @@ export async function readJson(req, limitBytes) {
   }
 }
 
-export function clientIp(req) {
+// X-Forwarded-For is only believed behind a proxy we were told about
+// (TRUST_PROXY=1, as on Render); otherwise any client could fake it to dodge
+// the rate limit.
+export function clientIp(req, trustProxy = false) {
   const fwd = req.headers['x-forwarded-for'];
-  if (typeof fwd === 'string' && fwd) return fwd.split(',')[0].trim();
+  if (trustProxy && typeof fwd === 'string' && fwd) return fwd.split(',')[0].trim();
   return req.socket?.remoteAddress || 'unknown';
 }
 
-export function securityHeaders(res) {
+export function securityHeaders(res, req) {
+  if (req?.headers['x-forwarded-proto'] === 'https') res.setHeader('Strict-Transport-Security', 'max-age=31536000');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'no-referrer');
   res.setHeader('Permissions-Policy', 'microphone=(self), camera=(), geolocation=()');

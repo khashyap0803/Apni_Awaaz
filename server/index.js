@@ -13,6 +13,8 @@ import { securityHeaders, sendJson } from './http.js';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(here, '..');
 const PUBLIC_DIR = path.join(ROOT, 'public');
+// Sample recordings of imitated dysarthric speech ("Try a sample voice").
+const RECORDINGS_DIR = path.join(ROOT, 'recordings');
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -25,6 +27,7 @@ const MIME = {
   '.png': 'image/png',
   '.ico': 'image/x-icon',
   '.wav': 'audio/wav',
+  '.mp3': 'audio/mpeg',
   '.txt': 'text/plain; charset=utf-8',
 };
 
@@ -36,14 +39,21 @@ async function serveStatic(req, res, pathname) {
     return sendJson(res, 400, { error: 'Bad path' });
   }
   if (rel.includes('\0')) return sendJson(res, 400, { error: 'Bad path' });
+  let base = PUBLIC_DIR;
+  let app = true;
+  if (rel.startsWith('/recordings/')) {
+    base = RECORDINGS_DIR;
+    rel = rel.slice('/recordings'.length);
+    app = false;
+  }
   if (rel.endsWith('/')) rel += 'index.html';
-  let file = path.normalize(path.join(PUBLIC_DIR, rel));
-  if (file !== PUBLIC_DIR && !file.startsWith(PUBLIC_DIR + path.sep)) return sendJson(res, 403, { error: 'Forbidden' });
+  let file = path.normalize(path.join(base, rel));
+  if (file !== base && !file.startsWith(base + path.sep)) return sendJson(res, 403, { error: 'Forbidden' });
 
   let info = await stat(file).catch(() => null);
   if (!info || !info.isFile()) {
     // Single-page app: unknown routes without an extension get the app shell.
-    if (path.extname(rel)) return sendJson(res, 404, { error: 'Not found' });
+    if (!app || path.extname(rel)) return sendJson(res, 404, { error: 'Not found' });
     file = path.join(PUBLIC_DIR, 'index.html');
     info = await stat(file);
   }
@@ -54,14 +64,16 @@ async function serveStatic(req, res, pathname) {
     'Cache-Control': 'no-cache',
   });
   if (req.method === 'HEAD') return res.end();
-  createReadStream(file).pipe(res);
+  createReadStream(file)
+    .on('error', () => res.destroy())
+    .pipe(res);
 }
 
 export function createServer(cfg) {
   const api = createApi(cfg);
   return http.createServer(async (req, res) => {
     try {
-      securityHeaders(res);
+      securityHeaders(res, req);
       const url = new URL(req.url || '/', 'http://localhost');
       if (url.pathname.startsWith('/api/')) return await api.handle(req, res, url);
       if (req.method !== 'GET' && req.method !== 'HEAD') return sendJson(res, 405, { error: 'Method not allowed' });

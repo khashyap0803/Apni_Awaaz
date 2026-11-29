@@ -147,3 +147,20 @@ test('a very long recording is rejected as too long', () => {
   const a = analyzeSignal(word(seq, { stretch: 1, pad: 0.2 }));
   assert.equal(qualityCheck(a), 'long');
 });
+
+test('fusion: a garbled transcript that matches nothing does not drag down agreeing engines', () => {
+  const phrases = new Map([
+    ['te:water', { id: 'te:water', text: 'నాకు నీళ్ళు కావాలి' }],
+    ['te:tea', { id: 'te:tea', text: 'నాకు టీ కావాలి' }],
+  ]);
+  const acoustic = { list: [{ phraseId: 'te:water', p: 0.77 }, { phraseId: 'te:tea', p: 0.04 }] };
+  const llm = { best_guess: 'నాకు నీళ్ళు కావాలి', alternatives: [], confidence: 0.75, matched_phrase_id: 'te:water' };
+  const noise = textPosterior([{ phraseId: 'te:tea', score: 0.3, via: 'phrase' }]);
+  const without = fuse({ phrases, acoustic, llm });
+  const withNoise = fuse({ phrases, acoustic, llm, text: noise });
+  assert.equal(withNoise.candidates[0].phraseId, 'te:water');
+  assert.ok(Math.abs(withNoise.confidence - without.confidence) < 0.01, `${withNoise.confidence} vs ${without.confidence}`);
+  // A strong history match for a different phrase still counts against the guess.
+  const strong = textPosterior([{ phraseId: 'te:tea', score: 0.95, via: 'history' }]);
+  assert.ok(fuse({ phrases, acoustic, llm, text: strong }).confidence < without.confidence - 0.1);
+});
