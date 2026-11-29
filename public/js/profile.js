@@ -5,7 +5,8 @@ import { aliasesFor, starterPhrases, URGENT_WORDS } from './data/phrases.js';
 import { DEMO_HEARD, demoHistory } from './data/demo.js';
 import { toMatchKey } from './engine/translit.js';
 import { calibrate } from './engine/acoustic.js';
-import { bytesToBase64 } from './audio/wav.js';
+import { bytesToBase64, decodeWav } from './audio/wav.js';
+import { extractFeatures, FEATURE_VERSION, resample, SR } from './audio/dsp.js';
 
 export const DEFAULT_SETTINGS = {
   lang: null,
@@ -80,7 +81,34 @@ class Profile {
     for (const s of samples) this.samples.set(s.id, s);
     this.events = events.sort((a, b) => a.ts - b.ts);
     this.vocab = vocab;
+    const version = kv.find((r) => r.key === 'featVersion')?.value ?? 0;
     this.touch();
+    if (version !== FEATURE_VERSION) await this.refreshFeatures();
+  }
+
+  // The way recordings are measured improved: re-measure every saved
+  // recording from its audio, so taught phrases and new speech are compared
+  // the same way. Recordings kept without audio keep their old features.
+  async refreshFeatures() {
+    const changed = [];
+    for (const s of this.samples.values()) {
+      if (!s.feat || !s.audio?.arrayBuffer) continue;
+      try {
+        const { samples, sampleRate } = decodeWav(new Uint8Array(await s.audio.arrayBuffer()));
+        const x = sampleRate === SR ? samples : resample(samples, sampleRate, SR);
+        s.feat = extractFeatures(x, SR).feat;
+        changed.push(s);
+      } catch (err) {
+        console.warn('Could not re-measure a recording', err);
+      }
+    }
+    if (changed.length) await this.store.putMany('samples', changed);
+    await this.store.put('kv', { key: 'featVersion', value: FEATURE_VERSION });
+    this.touch();
+    for (const lang of new Set(changed.map((s) => s.lang).filter(Boolean))) {
+      if (this.templatesFor(lang).length >= 2) await this.recalibrate(lang);
+    }
+    return changed.length;
   }
 
   get persistent() {
@@ -478,6 +506,7 @@ class Profile {
 
   async resetAll() {
     for (const s of ['kv', 'phrases', 'samples', 'events', 'vocab']) await this.store.clear(s);
+    await this.store.put('kv', { key: 'featVersion', value: FEATURE_VERSION });
     this.settings = { ...DEFAULT_SETTINGS };
     this.phrases = new Map();
     this.samples = new Map();

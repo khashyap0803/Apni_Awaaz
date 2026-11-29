@@ -124,3 +124,21 @@ test('a phrase keeps at most 16 recordings, dropping ones learned from use befor
   assert.equal(profile.recordingsFor('en:water').length, 16);
   assert.equal(profile.settings.sampleVoice.en, undefined);
 });
+
+test('after the feature method changes, saved recordings are re-measured from their audio', async () => {
+  const { profile } = await import('../public/js/profile.js');
+  const { encodeWav } = await import('../public/js/audio/wav.js');
+  const warn = console.warn;
+  console.warn = () => {};
+  await profile.load();
+  console.warn = warn;
+  await profile.ensureStarter('hi');
+  const x = word(['a', 'i', 'u'], { pad: 0.3 });
+  const stale = { frames: 3, dims: 26, data: new Float32Array(78) };
+  const s = await profile.addSample({ phraseId: 'hi:water', feat: stale, audio: new Blob([encodeWav(x, SR)], { type: 'audio/wav' }), source: 'teach' });
+  const n = await profile.refreshFeatures();
+  assert.ok(n >= 1);
+  const fresh = profile.samples.get(s.id).feat;
+  assert.notEqual(fresh.frames, 3);
+  assert.equal(fresh.frames, extractFeatures(x, SR).feat.frames);
+});

@@ -185,8 +185,60 @@ export function analyzeSignal(x, sr = SR, region = REGION) {
     end,
     keptMs: ((end - start) * 1000) / sr,
     durationMs: (x.length * 1000) / sr,
+    trimDb: trim,
   };
 }
+
+// Shortens every pause inside a phrase to at most maxPauseMs. People with
+// dysarthria pause for very different lengths on different attempts (a real
+// microphone test had a 1.2 s pause in the middle of "nenu ... baagunnaanu"
+// that the taught recordings did not have, and the match failed). The words
+// identify the phrase; how long the person paused does not.
+export function squeezePauses(x, sr, thresholdDb, maxPauseMs = 150) {
+  const hop = Math.round(0.01 * sr);
+  const n = Math.floor(x.length / hop);
+  const keepRun = Math.round(maxPauseMs / 10);
+  const quiet = new Uint8Array(n);
+  for (let f = 0; f < n; f++) {
+    let e = 0;
+    for (let i = f * hop; i < (f + 1) * hop; i++) e += x[i] * x[i];
+    quiet[f] = 10 * Math.log10(e / hop + 1e-12) < thresholdDb ? 1 : 0;
+  }
+  const keep = new Uint8Array(n).fill(1);
+  let cut = 0;
+  for (let f = 0; f < n; ) {
+    if (!quiet[f]) {
+      f++;
+      continue;
+    }
+    let g = f;
+    while (g < n && quiet[g]) g++;
+    // Only pauses between sounds; the edges were already trimmed.
+    if (f > 0 && g < n && g - f > keepRun) {
+      const drop = g - f - keepRun;
+      const from = f + Math.floor(keepRun / 2);
+      for (let k = from; k < from + drop; k++) keep[k] = 0;
+      cut += drop;
+    }
+    f = g;
+  }
+  if (!cut) return x;
+  const out = new Float32Array(x.length - cut * hop);
+  let o = 0;
+  for (let f = 0; f < n; f++) {
+    if (!keep[f]) continue;
+    out.set(x.subarray(f * hop, (f + 1) * hop), o);
+    o += hop;
+  }
+  out.set(x.subarray(n * hop), o);
+  return out;
+}
+
+export const MAX_PAUSE_MS = 150;
+
+// Bump whenever feature extraction changes: saved recordings are then
+// re-measured from their audio (profile.js), so old and new features never mix.
+export const FEATURE_VERSION = 3;
 
 // A phrase should take seconds, not minutes, even when spoken slowly.
 export const MAX_PHRASE_MS = 12000;
@@ -418,10 +470,13 @@ export function poolFrames(feat, k = 2) {
   return { data: out, frames: T, dims: D };
 }
 
-// Full pipeline used everywhere: trim silence, then features ready for matching.
-export function extractFeatures(samples, sr = SR, region = REGION) {
+// Full pipeline used everywhere: trim silence, shorten long pauses inside the
+// phrase, then features ready for matching. `trimmed` keeps the real timing
+// (it is what is saved and sent to speech-to-text).
+export function extractFeatures(samples, sr = SR, region = REGION, maxPauseMs = MAX_PAUSE_MS) {
   const analysis = analyzeSignal(samples, sr, region);
   const trimmed = samples.subarray(analysis.start, analysis.end);
-  const feat = poolFrames(mfcc(trimmed), 2);
+  const forMatching = maxPauseMs ? squeezePauses(trimmed, sr, analysis.trimDb, maxPauseMs) : trimmed;
+  const feat = poolFrames(mfcc(forMatching), 2);
   return { feat, analysis, trimmed };
 }

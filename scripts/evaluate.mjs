@@ -13,7 +13,7 @@
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { decodeWav } from '../public/js/audio/wav.js';
-import { extractFeatures, qualityCheck, resample, SR, REGION } from '../public/js/audio/dsp.js';
+import { extractFeatures, qualityCheck, resample, SR, REGION, MAX_PAUSE_MS } from '../public/js/audio/dsp.js';
 import { rankPhrases, acousticPosterior, calibrate } from '../public/js/engine/acoustic.js';
 import { fuse } from '../public/js/engine/fusion.js';
 
@@ -31,7 +31,7 @@ const opt = (name, fallback) => {
   return i >= 0 ? args[i + 1] : fallback;
 };
 if (!root) {
-  console.error('Usage: node scripts/evaluate.mjs <root> [--templates 2] [--vocab 30] [--region off|near,gap,db[,wordMs]] [--json out.json]');
+  console.error('Usage: node scripts/evaluate.mjs <root> [--templates 2] [--vocab 30] [--region off|near,gap,db[,wordMs]] [--pauses off|ms] [--json out.json]');
   process.exit(1);
 }
 const K = Number(opt('templates', 2));
@@ -40,6 +40,9 @@ const jsonOut = opt('json', null);
 // --region off: keep every sound above the threshold (the old trimming).
 // --region near,gap,db[,wordMs]: tune how the phrase is separated from other room sounds.
 const regionArg = opt('region', null);
+// --pauses off|ms: longest pause kept inside a phrase for matching.
+const pausesArg = opt('pauses', null);
+const maxPause = pausesArg === 'off' ? 0 : pausesArg ? Number(pausesArg) : MAX_PAUSE_MS;
 const region = regionArg === 'off' ? null : regionArg ? Object.fromEntries(['nearMs', 'gapMs', 'withinDb', 'wordMs'].map((k, i) => [k, Number(regionArg.split(',')[i] ?? Infinity)])) : REGION;
 
 const dirs = (p) => readdirSync(p).filter((d) => statSync(path.join(p, d)).isDirectory()).sort();
@@ -47,7 +50,7 @@ const dirs = (p) => readdirSync(p).filter((d) => statSync(path.join(p, d)).isDir
 function load(file) {
   const { samples, sampleRate } = decodeWav(new Uint8Array(readFileSync(file)));
   const x = sampleRate === SR ? samples : resample(samples, sampleRate, SR);
-  const { feat, analysis } = extractFeatures(x, SR, region);
+  const { feat, analysis } = extractFeatures(x, SR, region, maxPause);
   return { file, feat, analysis, quality: qualityCheck(analysis) };
 }
 

@@ -121,3 +121,31 @@ test('trimming keeps a slow phrase with a long pause, and drops a room sound thr
   // Without the phrase rule, everything up to the tap is kept.
   assert.ok(analyzeSignal(x, SR, null).end > phraseEnd + 2.9 * sr);
 });
+
+test('a long pause in the middle of a phrase no longer stops it matching', async () => {
+  const { squeezePauses } = await import('../public/js/audio/dsp.js');
+  const sr = SR;
+  const gap = (s) => new Float32Array(Math.round(s * sr));
+  const join = (...parts) => {
+    const out = new Float32Array(parts.reduce((n, p) => n + p.length, 0));
+    let o = 0;
+    for (const p of parts) {
+      out.set(p, o);
+      o += p.length;
+    }
+    return out;
+  };
+  const a = word(['a', 'i'], { pad: 0 });
+  const b = word(['u', 'o'], { pad: 0 });
+  const noise = (x) => x.map((v, i) => v + (((i * 7919) % 997) / 997 - 0.5) * 0.002);
+  // Taught with a short pause; said again with a 1.2 s pause (as in the real test).
+  const taught = noise(join(gap(0.3), a, gap(0.2), b, gap(0.3)));
+  const again = noise(join(gap(0.3), a, gap(1.2), b, gap(0.3)));
+  const other = noise(join(gap(0.3), b, gap(0.2), a, gap(0.3)));
+  const squeezed = squeezePauses(again, sr, -40, 150);
+  assert.ok(squeezed.length < again.length - 0.9 * sr, 'the long pause is shortened');
+  const fT = extractFeatures(taught).feat;
+  const fA = extractFeatures(again).feat;
+  const fO = extractFeatures(other).feat;
+  assert.ok(dtw(fA, fT) < dtw(fA, fO), 'still closest to the same phrase');
+});
