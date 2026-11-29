@@ -6,7 +6,7 @@ Telugu first, 13 Indian languages. Works offline. Runs without any API keys.
 
 **Live:** **https://apniawaaz.duckdns.org**. Pick a language → **Try a sample voice** → tap a recording. No microphone or speech impairment needed.
 
-**Tested on real dysarthric speech** (TORGO database, 6 speakers with cerebral palsy or ALS): taught with two recordings per phrase, the on-device sound model alone recognises **80.6%** of utterances on the first guess, and **93.5%** within the top three, from a 10-phrase vocabulary. When it says "high confidence", it is right 100% of the time. [Full evaluation →](docs/EVALUATION.md)
+**Tested on real dysarthric speech** (TORGO database, 6 speakers with cerebral palsy or ALS): taught with two recordings per phrase, the on-device sound model alone recognises **82.8%** of utterances on the first guess, and **94.6%** within the top three, from a 10-phrase vocabulary. When it says "high confidence", it is right 100% of the time. [Full evaluation →](docs/EVALUATION.md)
 
 > Built for the Scaler × Wispr Flow hackathon, *India Runs on Voice*, track **Everyday access for all**, by team **VoIP – Voice of India Protocol**.
 
@@ -95,6 +95,7 @@ Nothing is ever sent or spoken on a guess: the user confirms with "avunu" / "haa
 - **Family mode**: review sentences the app could not understand, play them, and label them in one tap (which trains the profile); personal words (names, places, medicines); backup and restore.
 - **Noise, loudness, silence and length checks** with spoken guidance ("Too noisy, hold the phone closer"). Thresholds are tuned on real dysarthric recordings, so short words and slightly clipped phone audio are not wrongly rejected.
 - **Honest confidence**: calibrated on real data; near-zero confidence shows "not sure yet" and the phrase list, never a wild guess.
+- **Works in real rooms**: the phrase is separated from room sounds around it, long pauses inside a phrase do not stop it matching, and the browser's voice filters (built for typical speech) are off by default. Settings lets you choose the microphone (a headset or plug-in mic).
 - **Privacy**: the microphone closes 20 s after use, or immediately when the app is hidden.
 - **PWA**: installable, works offline (sound model, quick phrases and cached voices).
 - **Accessible**: huge buttons, high contrast, light and dark themes, one-handed use, screen-reader labels.
@@ -127,7 +128,7 @@ The core, the personal sound model, is our own code and runs on the phone. Cloud
 npm test     # or: node --test
 ```
 
-60 tests, passing on Node 20 (the Docker image) and Node 24:
+62 tests, passing on Node 20 (the Docker image) and Node 24:
 - DSP: FFT, resampling, voice activity, MFCC, DTW on synthetic voices (slower, lower, noisier repeats), WAV reading.
 - Text: transliteration across scripts, history matching, yes/no detection.
 - Telugu and Hindi: all phrases, code-mixed transcripts ("naaku water kaavali", "मुझे water चाहिए"), alternative wordings, demo data.
@@ -153,11 +154,20 @@ Examples:
 
 Each utterance took 0.2–1.2 s. The one miss came with 30% confidence, so the app offered alternatives instead of a confident wrong answer.
 
-**Through a real microphone, in a noisy room.** We played the Telugu recordings from a computer's speakers into its webcam microphone, on the live site, and taught and tested by voice:
-- Apni Awaaz got **8 of 10** right (9 of 10 in the top 3);
-- Sarvam alone got **2 of 10** on the same audio.
+**Through a real microphone.** We played the Telugu recordings from a computer's speakers into a microphone, on the live site, and taught and tested by voice on the Teach and Speak screens:
 
-That test found and fixed four problems the digital tests could not, from the browser's noise filter to one-syllable transcripts misleading the LLM. See [EVALUATION.md](docs/EVALUATION.md#through-a-real-microphone-in-a-noisy-room). Details are in [docs/EVALUATION.md](docs/EVALUATION.md#sample-recordings-imitated-dysarthric-speech-in-telugu-hindi-and-english).
+| Microphone | Apni Awaaz first guess | Top 3 | Sarvam alone, same audio |
+|---|---|---|---|
+| Webcam mic, noisy room | **8 / 10** | 9 / 10 | 2 / 10 |
+| Dedicated mic | **9 / 10** | **10 / 10** | 2 / 10 |
+
+These tests found and fixed seven problems that the digital tests could not. Among them:
+- the browser's noise filter;
+- one-syllable transcripts misleading the LLM;
+- Chrome sticking to the old microphone;
+- slow phrases with long pauses being cut in half.
+
+See [EVALUATION.md](docs/EVALUATION.md#through-a-real-microphone-in-a-noisy-room). The sample-voice details are in [the sample recordings section](docs/EVALUATION.md#sample-recordings-imitated-dysarthric-speech-in-telugu-hindi-and-english).
 
 ## Accuracy on real dysarthric speech
 
@@ -167,9 +177,9 @@ node scripts/evaluate.mjs <folder of speaker/phrase/recording.wav>
 
 | Taught per phrase | Vocabulary | Top-1 | Top-3 |
 |---|---|---|---|
-| 2 | 10 phrases | **80.6%** | **93.5%** |
-| 2 | 30 phrases | **68.5%** | **84.5%** |
-| 1 | 10 phrases | 78.5% | 91.7% |
+| 2 | 10 phrases | **82.8%** | **94.6%** |
+| 2 | 30 phrases | **69.5%** | **86.5%** |
+| 1 | 10 phrases | 79.9% | 93.1% |
 
 These are TORGO single words chosen to sound alike (*sip / slip / sigh*), matched by the on-device sound model alone. See [docs/EVALUATION.md](docs/EVALUATION.md) for the per-speaker results, confidence calibration, the bugs this testing found and fixed, and how to reproduce it.
 

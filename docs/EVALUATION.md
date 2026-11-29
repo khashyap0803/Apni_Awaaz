@@ -33,11 +33,11 @@ This mirrors how the app is used:
 
 | Taught per word | Vocabulary | Tests | Top-1 | Top-3 | Chance |
 |---|---|---|---|---|---|
-| 2 | 10 words (like the 10 essentials) | 93 | **80.6%** | **93.5%** | 10% |
-| 2 | 30 words (the full phrase set) | 200 | **68.5%** | **84.5%** | 3.3% |
-| 2 | all words (up to 96) | 354 | 58.5% | 72.6% | 1–7% |
-| 1 | 10 words | 144 | 78.5% | 91.7% | 10% |
-| 1 | 30 words | 284 | 65.5% | 81.0% | 3.3% |
+| 2 | 10 words (like the 10 essentials) | 93 | **82.8%** | **94.6%** | 10% |
+| 2 | 30 words (the full phrase set) | 200 | **69.5%** | **86.5%** | 3.3% |
+| 2 | all words (up to 96) | 354 | 59.3% | 74.9% | 1–7% |
+| 1 | 10 words | 144 | 79.9% | 93.1% | 10% |
+| 1 | 30 words | 284 | 66.5% | 83.1% | 3.3% |
 
 Per speaker, with 10 words and 2 taught recordings each:
 
@@ -45,10 +45,12 @@ Per speaker, with 10 words and 2 taught recordings each:
 |---|---|---|---|
 | F01 | severe | 90.0% | 100% |
 | M01 | severe | 81.8% | 90.9% |
-| M04 | severe | 68.0% | 88.0% |
+| M04 | severe | 72.0% | 92.0% |
 | F03 | moderate | 80.0% | 90.0% |
-| F04 | mild | 87.5% | 100% |
+| F04 | mild | 93.8% | 100% |
 | M03 | mild | 90.9% | 100% |
+
+These numbers include the changes from the microphone tests below: trimming that keeps the phrase but drops distant room sounds, and pauses inside a phrase shortened to 150 ms before matching. Before those changes, the first row read 80.6% / 93.5%.
 
 Matching takes about 0.3–5 ms per utterance in Node.js, and the same code runs in the browser.
 
@@ -58,9 +60,9 @@ The confirm screen shows how sure the app is. Confidence is calibrated on this d
 
 | Confidence shown | 30 words: share of answers | 30 words: right | 10 words: share | 10 words: right |
 |---|---|---|---|---|
-| high (≥ 70%) | 41.5% | **85.5%** | 43.0% | **100%** |
-| medium (45–70%) | 22.0% | 84.1% | 23.7% | 81.8% |
-| low (< 45%) | 36.5% | 39.7% | 33.3% | 54.8% |
+| high (≥ 70%) | 41.5% | **85.5%** | 44.1% | **100%** |
+| medium (45–70%) | 21.0% | 85.7% | 22.6% | 81.0% |
+| low (< 45%) | 37.5% | 42.7% | 33.3% | 61.3% |
 
 When the app is unsure, it shows alternatives and the phrase list instead of pushing a guess. Nothing is ever spoken or sent until the person confirms.
 
@@ -141,7 +143,9 @@ Each imitated person pauses and stretches a phrase in the same places every time
 | Vocabulary | Tests | Top-1 | Top-3 | High-confidence answers right |
 |---|---|---|---|---|
 | the 10 essentials, per language | 30 | **86.7%** | 93.3% | 100% |
-| all 30 phrases, per language | 90 | 75.6% | 88.9% | 96.9% |
+| all 30 phrases, per language | 90 | **82.2%** | 92.2% | 96.6% |
+
+The all-phrases row was 75.6% before pauses inside a phrase were shortened for matching (see the microphone tests below).
 
 These numbers are close to those on real dysarthric speech (TORGO, above). That suggests the imitation is about as hard as the real thing for this model.
 
@@ -171,7 +175,7 @@ This found four problems that digital tests could not. Each was fixed and re-tes
 | Found | Fix |
 |---|---|
 | The browser's noise suppression and auto gain changed every take differently. Auto gain also lifted room sounds in the pauses, so recordings ran to the 10-second limit. | These filters are now off by default; Settings → *Browser noise filter* turns them back on for steady noise. Recordings now end by themselves when the phrase ends. |
-| Trimming kept every sound above the threshold, so a tap two seconds after a phrase became part of its template. | Keep the loudest burst, plus neighbouring sounds that are close in time or nearly as loud, so long pauses inside slow speech stay. On TORGO this did not hurt: 80.6 → 81.7% (10 words), 58.5 → 59.3% (all words). |
+| Trimming kept every sound above the threshold, so a tap two seconds after a phrase became part of its template. | Keep the loudest burst, plus neighbouring sounds up to 2 s away that are close, nearly as loud, or long enough to be a word. (A first version with a 1 s limit cut severe phrases in half; see below.) |
 | When Sarvam heard only "ఆ." ("aa"), that matched the history of several phrases and outvoted a correct sound match. | Matches on transcripts of under about five letters count for less, and a transcript tied between phrases names no winner. |
 | The LLM, given only "ఆ.", guessed from the history and overruled the sound model. | The LLM is asked only when speech-to-text heard actual words. |
 
@@ -189,6 +193,28 @@ Each sentence took 0.2–2.1 s. The two misses were:
 - "I am fine", shown at only 15% confidence, so the app offered the phrase list instead of a confident wrong answer.
 
 A speaker 30 cm from a webcam microphone in a busy room is harder than a person speaking into a phone they hold.
+
+### With a dedicated microphone
+
+We then swapped the webcam for a dedicated microphone. Its room noise was −60 dB instead of −42 dB. This found three more problems:
+
+| Found | Fix |
+|---|---|
+| Chrome kept recording from the webcam: it keeps the microphone picked at the permission prompt, even after a better one becomes the system default. | Settings → Listening → **Microphone** lists the microphones, and the choice is saved. If that microphone is unplugged, the app falls back to the default one. |
+| "Call my son" was heard as "medicine". The 1 s trimming limit had cut a teaching take from 4.8 s to 1.2 s ("abba…"), because severe speech paused for 1.25 s between words. | Neighbouring sounds now join the phrase up to 2 s away. On every data set this is at least as good as no trimming. |
+| "I am fine" was said with a 1.2 s pause that the teaching takes did not have. | Pauses inside a phrase are shortened to 150 ms before matching; the saved audio keeps its real timing. Results: TORGO 10 words 80.6 → 82.8%; all 30 sample phrases 75.6 → 82.2%. Saved recordings are re-measured once from their audio whenever the method changes, so old and new measurements never mix. |
+
+After re-teaching the 10 essentials with the new microphone, the app's self-test was 95%. All 10 test takes through it:
+
+| Dedicated microphone | First guess right | Right in the top 3 |
+|---|---|---|
+| Apni Awaaz | **9 / 10** | **10 / 10** |
+| Sound model alone | 9 / 10 | |
+| Sarvam speech-to-text alone, same audio | 2 / 10 | |
+
+Each sentence took 0.3–1.7 s. The LLM helped once and hurt once:
+- **Helped:** "I am fine". The sound model said "bathroom", Sarvam heard "నేను నేను" ("I, I"), and the LLM chose "I am fine".
+- **Hurt:** "I am in pain". The sound model was right, Sarvam heard "నొక్కినా అండి", and the LLM chose "no" at 32% confidence, low enough that the app offered alternatives.
 
 ## Limitations
 
