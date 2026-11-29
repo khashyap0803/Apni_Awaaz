@@ -71,8 +71,51 @@ export function rmsDb(block) {
   return 10 * Math.log10(e / Math.max(1, block.length) + 1e-12);
 }
 
+// Default for keeping only the phrase when the room makes other sounds (a tap,
+// a door, someone talking a few seconds later): start from the loudest burst
+// of sound, then add neighbours that are close in time, or a little further
+// away but nearly as loud. Long pauses inside slow speech stay in the phrase.
+export const REGION = Object.freeze({ nearMs: 300, gapMs: 1000, withinDb: 15 });
+
+// frames: per-frame dB; on(f): frame f is above the trim threshold.
+// Returns [first, last] frame of the phrase, or null if nothing is on.
+export function speechRegion(db, on, frameMs, { nearMs, gapMs, withinDb } = REGION) {
+  const segs = [];
+  let cur = null;
+  for (let f = 0; f < db.length; f++) {
+    if (!on(f)) continue;
+    // Gaps of up to 30 ms are part of the same burst.
+    if (cur && (f - cur.end) * frameMs <= 30) {
+      cur.end = f;
+      cur.peak = Math.max(cur.peak, db[f]);
+      cur.energy += 10 ** (db[f] / 10);
+    } else {
+      cur = { start: f, end: f, peak: db[f], energy: 10 ** (db[f] / 10) };
+      segs.push(cur);
+    }
+  }
+  if (!segs.length) return null;
+  const main = segs.reduce((a, b) => (b.energy > a.energy ? b : a));
+  let first = main.start;
+  let last = main.end;
+  for (let grew = true; grew; ) {
+    grew = false;
+    for (const g of segs) {
+      if (g.start >= first && g.end <= last) continue;
+      const gapF = g.start > last ? g.start - last : first - g.end;
+      const ms = gapF * frameMs;
+      if (ms <= nearMs || (ms <= gapMs && g.peak >= main.peak - withinDb)) {
+        first = Math.min(first, g.start);
+        last = Math.max(last, g.end);
+        grew = true;
+      }
+    }
+  }
+  return [first, last];
+}
+
 // Finds where speech starts and ends, and measures noise, loudness and clipping.
-export function analyzeSignal(x, sr = SR) {
+export function analyzeSignal(x, sr = SR, region = REGION) {
   const win = Math.round(0.02 * sr);
   const hop = Math.round(0.01 * sr);
   const n = x.length < win ? 1 : 1 + Math.floor((x.length - win) / hop);
@@ -103,6 +146,7 @@ export function analyzeSignal(x, sr = SR) {
   let first = -1;
   let last = -1;
   let speechFrames = 0;
+  const above = new Uint8Array(n);
   for (let f = 0; f < n; f++) {
     // 3-frame median smooths out clicks.
     const a = db[Math.max(0, f - 1)];
@@ -111,9 +155,15 @@ export function analyzeSignal(x, sr = SR) {
     const med = Math.max(Math.min(a, b), Math.min(Math.max(a, b), c));
     if (med > presence) speechFrames++;
     if (med > trim) {
+      above[f] = 1;
       if (first < 0) first = f;
       last = f;
     }
+  }
+  // Keep the phrase, not every sound in the room around it.
+  if (region && first >= 0) {
+    const r = speechRegion(db, (f) => above[f] === 1, (hop * 1000) / sr, region);
+    if (r) [first, last] = r;
   }
   let start = 0;
   let end = x.length;
@@ -365,8 +415,8 @@ export function poolFrames(feat, k = 2) {
 }
 
 // Full pipeline used everywhere: trim silence, then features ready for matching.
-export function extractFeatures(samples, sr = SR) {
-  const analysis = analyzeSignal(samples, sr);
+export function extractFeatures(samples, sr = SR, region = REGION) {
+  const analysis = analyzeSignal(samples, sr, region);
   const trimmed = samples.subarray(analysis.start, analysis.end);
   const feat = poolFrames(mfcc(trimmed), 2);
   return { feat, analysis, trimmed };

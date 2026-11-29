@@ -1,6 +1,6 @@
 // Service worker: network-first for the app shell (always fresh when online),
 // cache fallback so the app opens and quick phrases work offline.
-const VERSION = 'apni-awaaz-v4';
+const VERSION = 'apni-awaaz-v5';
 const SHELL = [
   '/',
   '/index.html',

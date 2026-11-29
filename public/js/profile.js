@@ -20,6 +20,7 @@ export const DEFAULT_SETTINGS = {
   browserAsr: true,
   keepAudio: true,
   cloudVoice: true,
+  browserFilters: false, // the browser's noise suppression / auto gain (see recorder.js)
   sampleVoice: {}, // languages with a sample voice loaded (samples.js)
 };
 

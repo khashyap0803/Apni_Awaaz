@@ -7,15 +7,19 @@ import { LANGUAGES, langOf } from '../data/languages.js';
 import { speak, hasDeviceVoice } from '../speech.js';
 import { t } from '../i18n.js';
 import { engineStatusList } from '../components.js';
+import { recorder } from '../audio/recorder.js';
 import { sampleVoiceButton } from './home.js';
 
-function toggle(key, title, help) {
+function toggle(key, title, help, after) {
   const input = h('input', {
     type: 'checkbox',
     role: 'switch',
     checked: profile.settings[key],
     id: `set-${key}`,
-    onchange: () => profile.saveSettings({ [key]: input.checked }),
+    onchange: () => {
+      profile.saveSettings({ [key]: input.checked });
+      after?.(input.checked);
+    },
   });
   return h('label', { class: 'switch-row', for: `set-${key}` }, h('span', null, h('strong', null, title), h('span', { class: 'muted small' }, help)), input);
 }
@@ -130,7 +134,8 @@ export function renderSettings(root) {
         slider('repsPerPhrase', 'Recordings per phrase when teaching', { min: 1, max: 3, step: 1, fmt: (v) => `${v}×` }),
         toggle('voiceConfirm', 'Answer yes / no by voice', 'After reading a guess back, listen for "avunu", "haan" or "yes".'),
         toggle('browserAsr', 'Use browser speech recognition', 'Free, no key. Used when no cloud speech key is set. In Chrome, the browser sends this audio to Google to transcribe.'),
-        toggle('keepAudio', 'Keep recordings for family review', 'Stored only on this phone.')
+        toggle('keepAudio', 'Keep recordings for family review', 'Stored only on this phone.'),
+        toggle('browserFilters', 'Browser noise filter', 'Off is better for unclear speech. Turn on only for steady noise such as a fan or a cooler, then teach your phrases again.', (on) => recorder.setBrowserFilters(on))
       ),
       h('div', { class: 'card' }, h('div', { class: 'section-head' }, h('h2', null, 'Engines'), refresh), engines, h('p', { class: 'muted small' }, 'Cloud engines switch on when their keys are in the server .env file (see README). Without keys, Apni Awaaz runs on-device.')),
       h(

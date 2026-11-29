@@ -18,6 +18,18 @@ export class MicRecorder {
     this.ctx = null;
     this.workletReady = false;
     this.state = 'idle';
+    // The browser's voice filters (noise suppression, auto gain, echo
+    // cancellation) are tuned for typical speech. On slurred, breathy speech in
+    // a noisy room they change the sound differently on every attempt, and
+    // auto gain lifts room sounds in the pauses. Tested through a real
+    // microphone: off made two takes of a phrase match far more often.
+    this.browserFilters = false;
+  }
+
+  setBrowserFilters(on) {
+    if (this.browserFilters === !!on) return;
+    this.browserFilters = !!on;
+    this.release(); // the next recording reopens the microphone with the new setting
   }
 
   static supported() {
@@ -29,8 +41,9 @@ export class MicRecorder {
     if (!MicRecorder.supported()) throw new MicError('unsupported', 'This browser cannot record audio.');
     if (!this.stream || this.stream.getAudioTracks().every((t) => t.readyState === 'ended')) {
       try {
+        const f = this.browserFilters;
         this.stream = await navigator.mediaDevices.getUserMedia({
-          audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+          audio: { channelCount: 1, echoCancellation: f, noiseSuppression: f, autoGainControl: f },
         });
       } catch (err) {
         if (err?.name === 'NotAllowedError' || err?.name === 'SecurityError') throw new MicError('denied', 'Microphone permission was denied.');

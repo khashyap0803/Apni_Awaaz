@@ -129,6 +129,7 @@ async function boot() {
   clear(root).append(header, main, nav);
 
   await profile.load();
+  recorder.setBrowserFilters(profile.settings.browserFilters);
   app.lang = profile.settings.lang || 'te';
   setUiLang(app.lang);
   if (profile.settings.lang) await profile.ensureStarter(app.lang);
