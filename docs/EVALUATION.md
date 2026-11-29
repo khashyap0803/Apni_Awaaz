@@ -115,6 +115,53 @@ The first run found that the Groq LLM failed on 7 of 20 utterances: the free tie
 
 We also checked every screen in both interfaces: no layout overflow, and the screens the person uses are fully in Telugu and Hindi.
 
+## Sample recordings: imitated dysarthric speech in Telugu, Hindi and English
+
+The Telugu/Hindi test above used a mild imitation, and the person taught the phrases with *clear* takes. That is easier than real life. So we built a stronger imitation, [`scripts/dysarthria.mjs`](../scripts/dysarthria.mjs). It adds the features listeners notice most in dysarthria:
+- slow, uneven pace with stretched sounds;
+- long pauses between words;
+- mushy consonants and a nasal sound;
+- shaky pitch and a breathy, strained voice;
+- loudness that wavers and fades.
+
+Each imitated person pauses and stretches a phrase in the same places every time, as real speakers do, and every take differs slightly. Every recording, *including the teaching ones*, is impaired.
+
+[`recordings/`](../recordings/) has the result: 270 MP3s covering 3 people (Telugu severe, Hindi severe, English moderate), all 30 phrases, and 3 takes each. Two takes teach; the third is the test.
+
+**Standard speech-to-text on the 30 test takes** (Sarvam saaras:v4, counted right at ≥ 80% text similarity):
+
+| Language | Sarvam right | What it heard |
+|---|---|---|
+| Telugu (severe) | 8 / 30 | ఊపిరి ఆడటం లేదు ("I can't breathe") → "ఈది అయిపోను లోగి"; టీవీ పెట్టు ("turn on the TV") → "2" |
+| Hindi (severe) | 20 / 30 | साँस नहीं आ रही ("I can't breathe") → "हाँ, पी आर ई"; थोड़ा रुको ("wait a little") → "हम्म" |
+| English (moderate) | 16 / 30 | "I am in pain" → "I am in Spain"; "I want water" → "I want one" |
+
+**On-device sound model alone** (`scripts/evaluate.mjs`, two teaching takes per phrase):
+
+| Vocabulary | Tests | Top-1 | Top-3 | High-confidence answers right |
+|---|---|---|---|---|
+| the 10 essentials, per language | 30 | **86.7%** | 93.3% | 100% |
+| all 30 phrases, per language | 90 | 75.6% | 88.9% | 96.9% |
+
+These numbers are close to those on real dysarthric speech (TORGO, above). That suggests the imitation is about as hard as the real thing for this model.
+
+**The whole app, in the browser** ("Try a sample voice", then every test take of the 10 essentials, with Sarvam + Groq on):
+
+| Language | Standard speech-to-text alone | Apni Awaaz first guess | Time per utterance |
+|---|---|---|---|
+| Telugu (severe) | 2 / 10 | **9 / 10** | 0.2–1.2 s |
+| Hindi (severe) | 7 / 10 | **10 / 10** | 0.2–1.0 s |
+| English (moderate) | 5 / 10 | **10 / 10** | 0.2–1.0 s |
+| **All** | **14 / 30** | **29 / 30** | |
+
+Standard speech-to-text was counted right at ≥ 80% similarity, which even counts "I am in Spain" as right.
+
+The one miss was Telugu నేను బాగున్నాను ("I am fine"). It came with 30% confidence, so the app showed alternatives instead of a confident wrong answer.
+
+The LLM was called in 19 of 30 cases, only when the on-device engines were unsure, and no call failed. Once, Sarvam returned nothing for the English "Please help me". Whisper answered instead, and the app still got it right.
+
+**What this testing changed.** When the transcript matched nothing in the person's history (heavily garbled speech), the history engine still counted as an engine that backed none of the phrases. That pulled the confidence down even when the sound model and the LLM agreed: "I want water" showed 65%. Now the history engine's weight follows how strong its best match is. The same utterance shows 83%, and a strong history match for a *different* phrase still lowers the confidence (`tests/engine.test.js`).
+
 ## Limitations
 
 - TORGO speakers speak English. We found no openly downloadable Indian-language dysarthric corpus:

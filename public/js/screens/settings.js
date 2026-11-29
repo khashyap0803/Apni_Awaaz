@@ -7,6 +7,7 @@ import { LANGUAGES, langOf } from '../data/languages.js';
 import { speak, hasDeviceVoice } from '../speech.js';
 import { t } from '../i18n.js';
 import { engineStatusList } from '../components.js';
+import { sampleVoiceButton } from './home.js';
 
 function toggle(key, title, help) {
   const input = h('input', {
@@ -128,11 +129,32 @@ export function renderSettings(root) {
         slider('pauseMs', 'Wait before stopping', { min: 1200, max: 5000, step: 100, fmt: (v) => `${(v / 1000).toFixed(1)} s pause` }),
         slider('repsPerPhrase', 'Recordings per phrase when teaching', { min: 1, max: 3, step: 1, fmt: (v) => `${v}×` }),
         toggle('voiceConfirm', 'Answer yes / no by voice', 'After reading a guess back, listen for "avunu", "haan" or "yes".'),
-        toggle('browserAsr', 'Use browser speech recognition', 'Free, no key. Used when no cloud speech key is set.'),
+        toggle('browserAsr', 'Use browser speech recognition', 'Free, no key. Used when no cloud speech key is set. In Chrome, the browser sends this audio to Google to transcribe.'),
         toggle('keepAudio', 'Keep recordings for family review', 'Stored only on this phone.')
       ),
       h('div', { class: 'card' }, h('div', { class: 'section-head' }, h('h2', null, 'Engines'), refresh), engines, h('p', { class: 'muted small' }, 'Cloud engines switch on when their keys are in the server .env file (see README). Without keys, Apni Awaaz runs on-device.')),
-      h('div', { class: 'card' }, h('h2', null, 'Demo'), h('p', { class: 'muted small' }, 'Sample "what speech AI heard" history in Telugu and Hindi, so anyone can try it without recording.'), demoBtn),
+      h(
+        'div',
+        { class: 'card' },
+        h('h2', null, 'Demo'),
+        h('p', { class: 'muted small' }, `Sample voice: recordings of imitated impaired speech teach the 10 essential phrases in ${L.name}, then you can play new ones and see them understood.`),
+        profile.settings.sampleVoice?.[lang]
+          ? h(
+              'button',
+              {
+                class: 'btn ghost',
+                onclick: async () => {
+                  await profile.removeSampleVoice(lang);
+                  toast('Sample voice removed');
+                  go('settings');
+                },
+              },
+              'Remove sample voice'
+            )
+          : sampleVoiceButton(lang, { label: 'Load sample voice' }),
+        h('p', { class: 'muted small' }, 'Demo profile: sample "what speech AI heard" history in Telugu and Hindi, to try by typing.'),
+        demoBtn
+      ),
       h(
         'div',
         { class: 'card' },
@@ -140,7 +162,7 @@ export function renderSettings(root) {
         h(
           'p',
           { class: 'small' },
-          'Your recordings, voice profile and history are stored only in this browser. Audio is sent to the server only when a cloud speech key is set, to be transcribed, and is not stored there.'
+          'Your recordings, voice profile and history are stored only in this browser. Audio leaves the phone only to be transcribed: to the server when a cloud speech key is set (it is not stored there), or to the browser maker when browser speech recognition is on. The sound model itself never needs the internet.'
         ),
         profile.persistent ? null : h('p', { class: 'small danger-text' }, 'This browser is blocking storage: your profile will be lost when you close the tab.')
       ),

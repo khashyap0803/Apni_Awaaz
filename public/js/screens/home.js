@@ -11,6 +11,27 @@ import { ESSENTIAL_COUNT } from '../data/phrases.js';
 import { t, en, tIn, hasUiStrings } from '../i18n.js';
 import { audioFileButton, micErrorMessage, phraseTile } from '../components.js';
 import { decodeAudioFile } from '../audio/decode.js';
+import { hasSampleVoice, loadSampleVoice, playSample, sampleAudio, sampleTests, stopSample } from '../samples.js';
+
+// "Try a sample voice" button with progress, shared with onboarding and settings.
+export function sampleVoiceButton(lang, { cls = 'btn ghost', label = 'Try a sample voice', after } = {}) {
+  const btn = h('button', { class: cls, hidden: true }, icon('play', 20), label);
+  hasSampleVoice(lang).then((ok) => (btn.hidden = !ok));
+  btn.addEventListener('click', async () => {
+    btn.disabled = true;
+    try {
+      await loadSampleVoice(lang, (p) => (btn.textContent = `Teaching the sample voice… ${Math.round(p * 100)}%`));
+      toast('Sample voice loaded: 10 phrases taught from its recordings.');
+      await after?.();
+      go('home');
+    } catch (err) {
+      btn.disabled = false;
+      toast(err.message || 'Could not load the sample voice.', 'error');
+      btn.textContent = label;
+    }
+  });
+  return btn;
+}
 
 const STAGES = [
   ['acoustic', 'stageSound', 'stageSoundSub'],
@@ -43,6 +64,7 @@ export function renderHome(root) {
         'div',
         { class: 'banner-actions' },
         h('button', { class: 'btn primary', onclick: () => go('teach') }, icon('mic', 20), t('teach')),
+        sampleVoiceButton(lang),
         h(
           'button',
           {
@@ -273,12 +295,56 @@ export function renderHome(root) {
     { cls: 'btn ghost small' }
   );
 
+  // ----- sample voice: tap a recording to hear it, then see it understood -----
+  let sampleSection = null;
+  if (profile.settings.sampleVoice?.[lang]) {
+    const chips = h('div', { class: 'chips sample-chips' });
+    sampleSection = h(
+      'section',
+      { class: 'card sample-voice' },
+      h('h2', null, 'Sample voice'),
+      h('p', { class: 'muted small' }, 'Imitated impaired speech, recorded again on another day. Tap one: you hear it first, then Apni Awaaz works out what was meant.'),
+      chips
+    );
+    sampleTests(lang).then((tests) => {
+      chips.append(
+        ...tests.map((s) => {
+          const p = profile.phrases.get(s.id);
+          return h(
+            'button',
+            {
+              class: 'chip',
+              onclick: async () => {
+                if (state !== 'idle') return;
+                stopSpeaking();
+                state = 'playing'; // the mic waits until the sample has played
+                micBtn.disabled = true;
+                status.textContent = 'Playing the sample recording…';
+                try {
+                  const [samples] = await Promise.all([sampleAudio(s.test), playSample(s.test)]);
+                  if (destroyed) return;
+                  await run({ samples, fromFile: true, sample: s.id });
+                } catch (err) {
+                  setState('idle');
+                  status.textContent = err.message;
+                }
+              },
+            },
+            h('span', { 'aria-hidden': 'true' }, p?.icon || '🔊'),
+            h('span', { class: 'chip-text' }, s.meaning)
+          );
+        })
+      );
+    });
+  }
+
   root.append(
     h(
       'section',
       { class: 'home' },
       banner,
       h('div', { class: 'mic-area' }, micBtn, status, live, pipeline, h('div', { class: 'file-row' }, fileBtn)),
+      sampleSection,
       quickSection,
       typedForm
     )
@@ -289,5 +355,6 @@ export function renderHome(root) {
     asr?.abort();
     if (recorder.state === 'recording') recorder.cancel();
     stopSpeaking();
+    stopSample();
   };
 }

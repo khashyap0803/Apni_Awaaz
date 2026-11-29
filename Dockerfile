@@ -9,6 +9,7 @@ ENV NODE_ENV=production \
 COPY package.json ./
 COPY server ./server
 COPY public ./public
+COPY recordings ./recordings
 
 USER node
 EXPOSE 8080

@@ -24,12 +24,20 @@ Without Docker (Node 20+, no `npm install` needed, zero dependencies):
 node server/index.js
 ```
 
-### Try it in 30 seconds, without a microphone
+### Try it in 30 seconds, with a sample voice (no microphone needed)
 
-1. Pick **తెలుగు (Telugu)** → **Try the demo profile**.
-2. On the home screen, open **"No microphone? Type what speech AI heard"**.
-3. Type `neel kaval` → Apni Awaaz answers **నాకు నీళ్ళు కావాలి (I want water)**.
-   In Hindi, `pani chai` becomes **मुझे पानी चाहिए** rather than "water tea", because this user's history says so.
+Most people trying Apni Awaaz do not have a speech impairment, so the repository ships **[`recordings/`](recordings/)**: 270 MP3s of imitated dysarthric speech, covering all 30 phrases in Telugu, Hindi and English with three takes each.
+
+1. Pick **తెలుగు (Telugu)** (or हिंदी / English) → **Try a sample voice**. The app teaches itself the 10 essential phrases from two recordings of each, in about 10 seconds.
+2. On the home screen, tap any recording under **Sample voice**. You hear the slurred phrase, then see what standard speech-to-text heard next to what Apni Awaaz understood.
+
+Example with both keys set: the severe Telugu sample of "నాకు నీళ్ళు కావాలి" (I want water) was transcribed by Sarvam as "నార్కిలిన్ కళాయి" (nonsense). The sound model matched it in 15 ms, the LLM agreed, and Apni Awaaz showed **నాకు నీళ్ళు కావాలి**. The whole pipeline took 0.85 s.
+
+You can also play the MP3s from a phone into the computer's microphone, as a real user would speak. [`recordings/README.md`](recordings/README.md) explains how.
+
+### Or type what speech AI heard
+
+Pick Telugu → **Try the demo profile** → open **"No microphone? Type what speech AI heard"** → type `neel kaval`. Apni Awaaz answers **నాకు నీళ్ళు కావాలి (I want water)**. In Hindi, `pani chai` becomes **मुझे पानी चाहिए** rather than "water tea", because this user's history says so.
 
 ### Try it with your voice
 
@@ -117,18 +125,31 @@ The core, the personal sound model, is our own code and runs on the phone. Cloud
 npm test     # or: node --test
 ```
 
-48 tests, passing on Node 20 (the Docker image) and Node 24:
+57 tests, passing on Node 20 (the Docker image) and Node 24:
 - DSP: FFT, resampling, voice activity, MFCC, DTW on synthetic voices (slower, lower, noisier repeats), WAV reading.
 - Text: transliteration across scripts, history matching, yes/no detection.
 - Telugu and Hindi: all phrases, code-mixed transcripts ("naaku water kaavali", "मुझे water चाहिए"), alternative wordings, demo data.
 - Engine: fusion, confidence calibration, self-test, when the LLM is needed.
 - An end-to-end run of the real recognition pipeline.
-- Server: no-key behaviour, input validation, path-traversal protection, Groq fallbacks (fake API).
+- Server: no-key behaviour, input validation, path-traversal protection, Groq fallbacks (fake API), per-visitor and global rate limits, proxy handling.
+- Sample recordings: the dysarthria imitation (repeatable, never clips, recognisable after two takes), the sample list against the files on disk.
 - Regression tests for every bug found on real recordings.
 
-## Telugu and Hindi
+## Telugu, Hindi and English, end to end
 
-The full pipeline was tested in Telugu and Hindi with Sarvam speech-to-text, the Groq LLM and the sound model. On slowed, muffled speech, standard speech-to-text alone got 8–9 of 10 Telugu phrases right; Apni Awaaz got 10/10. For example, it turned "ఓపిడి ఆడటం లేదు" into "ఊపిరి ఆడటం లేదు" ("I can't breathe"). Sarvam also transcribed real native-speaker Telugu recordings correctly. Details are in [docs/EVALUATION.md](docs/EVALUATION.md#telugu-and-hindi).
+In the browser, we loaded each sample voice and played every test take of the 10 essential phrases. Sarvam speech-to-text, the Groq LLM and the sound model were all on.
+
+| Language | Standard speech-to-text alone | Apni Awaaz first guess |
+|---|---|---|
+| Telugu (severe) | 2 / 10 | **9 / 10** |
+| Hindi (severe) | 7 / 10 | **10 / 10** |
+| English (moderate) | 5 / 10 | **10 / 10** |
+
+Examples:
+- Sarvam heard ఊపిరి ఆడటం లేదు ("I can't breathe") as "ఇది ఐరన్ మూడ్"; Apni Awaaz understood it.
+- Sarvam heard "I am in pain" as "I am in Spain".
+
+Each utterance took 0.2–1.2 s. The one miss came with 30% confidence, so the app offered alternatives instead of a confident wrong answer. Details are in [docs/EVALUATION.md](docs/EVALUATION.md#sample-recordings-imitated-dysarthric-speech-in-telugu-hindi-and-english).
 
 ## Accuracy on real dysarthric speech
 
@@ -146,7 +167,9 @@ These are TORGO single words chosen to sound alike (*sip / slip / sigh*), matche
 
 ## Deploy (live link)
 
-Any Docker host works. On [Render](https://render.com), choose **New → Blueprint** and pick this repo: `render.yaml` sets up a free web service with a health check. The HTTPS URL it gives is required for the microphone. Add `SARVAM_API_KEY` / `GROQ_API_KEY` in the dashboard if you want the cloud engines. The API is rate-limited per IP.
+Any Docker host works. On [Render](https://render.com), choose **New → Blueprint** and pick this repo: `render.yaml` sets up a free web service with a health check. The HTTPS URL it gives is required for the microphone. Add `SARVAM_API_KEY` / `GROQ_API_KEY` in the dashboard if you want the cloud engines.
+
+The API is rate-limited per visitor (`RATE_LIMIT_PER_MIN`, 30 on Render) and for all visitors together (`GLOBAL_RATE_LIMIT_PER_MIN`, default 240), so a public link cannot drain the keys. `TRUST_PROXY=1` (set in `render.yaml`) makes the per-visitor limit use the visitor's real address behind Render's proxy. Leave it off when nothing sits in front of the server, so clients cannot fake their address.
 
 ## Project structure
 
@@ -162,7 +185,11 @@ public/
   js/screens/           onboarding, teach, home, confirm, done, phrases, progress, family, settings
   js/data/              languages, starter phrases, demo profile
   sw.js                 offline support
+  js/samples.js         "Try a sample voice"
+recordings/             270 MP3s of imitated dysarthric speech (te / hi / en) + samples.json
 scripts/evaluate.mjs    accuracy on any folder of real recordings
+scripts/dysarthria.mjs  turns clear speech into imitated dysarthric speech
+scripts/make_recordings.mjs  builds recordings/ (Sarvam voices + the imitation)
 scripts/torgo_extract.py  prepares the TORGO dysarthric speech data
 docs/EVALUATION.md      results on real dysarthric speech
 tests/                  node:test suites
@@ -170,7 +197,7 @@ tests/                  node:test suites
 
 ## Privacy
 
-Recordings, voice features, phrases and history are stored only in the browser (IndexedDB) on the user's phone. Audio goes to the server only when a cloud speech key is set, only to be transcribed, and the server stores nothing. The API is rate-limited per IP to protect keys on public deployments.
+Recordings, voice features, phrases and history are stored only in the browser (IndexedDB) on the user's phone. Audio goes to the server only when a cloud speech key is set, only to be transcribed, and the server stores nothing. When browser speech recognition is used instead (no key set), the browser sends that audio to its own service (Google, in Chrome); it can be switched off in Settings. The sound model never needs the internet.
 
 ## License
 

@@ -7,6 +7,7 @@ import { profile } from '../profile.js';
 import { BrowserASR, speak } from '../speech.js';
 import { t } from '../i18n.js';
 import { ESSENTIAL_COUNT } from '../data/phrases.js';
+import { sampleVoiceButton } from './home.js';
 
 const ALIASES = {
   te: ['telugu', 'తెలుగు'],
@@ -144,9 +145,16 @@ export function renderIntro(root) {
         'div',
         { class: 'stack' },
         h('button', { class: 'btn primary big', onclick: startTeaching }, icon('mic', 24), t('teach')),
-        h('button', { class: 'btn ghost', onclick: (e) => tryDemo(e.currentTarget) }, icon('sparkles', 20), 'Try the demo profile (no recording needed)')
+        sampleVoiceButton(app.lang, {
+          label: 'Try a sample voice (imitated impaired speech, no microphone needed)',
+          after: async () => {
+            await saveFamily();
+            await profile.saveSettings({ onboarded: true });
+          },
+        }),
+        h('button', { class: 'btn ghost', onclick: (e) => tryDemo(e.currentTarget) }, icon('sparkles', 20), 'Try the demo profile (type what speech AI heard)')
       ),
-      h('p', { class: 'muted small center' }, icon('lock', 14), ' Your recordings stay on this device.')
+      h('p', { class: 'muted small center' }, icon('lock', 14), ' Your recordings are stored only on this device.')
     )
   );
 }

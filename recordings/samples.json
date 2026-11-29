@@ -1,0 +1,1643 @@
+{
+ "te": {
+  "language": "Telugu",
+  "folder": "telugu",
+  "severity": "severe",
+  "phrases": [
+   {
+    "id": "te:water",
+    "concept": "water",
+    "num": "01",
+    "text": "నాకు నీళ్ళు కావాలి",
+    "roman": "Naaku neellu kaavali",
+    "meaning": "I want water",
+    "essential": true,
+    "teach": [
+     "telugu/teach/01-water-1.mp3",
+     "telugu/teach/01-water-2.mp3"
+    ],
+    "test": "telugu/speak/01-water.mp3",
+    "heard": [
+     "నా పేరు.",
+     "నాకు నీళ్ళు కావాలి."
+    ]
+   },
+   {
+    "id": "te:pain",
+    "concept": "pain",
+    "num": "02",
+    "text": "నొప్పిగా ఉంది",
+    "roman": "Noppiga undi",
+    "meaning": "I am in pain",
+    "essential": true,
+    "teach": [
+     "telugu/teach/02-pain-1.mp3",
+     "telugu/teach/02-pain-2.mp3"
+    ],
+    "test": "telugu/speak/02-pain.mp3",
+    "heard": [
+     "పిజ్జా ఉంది.",
+     "నొప్పిగా ఉంది."
+    ]
+   },
+   {
+    "id": "te:yes",
+    "concept": "yes",
+    "num": "03",
+    "text": "అవును",
+    "roman": "Avunu",
+    "meaning": "Yes",
+    "essential": true,
+    "teach": [
+     "telugu/teach/03-yes-1.mp3",
+     "telugu/teach/03-yes-2.mp3"
+    ],
+    "test": "telugu/speak/03-yes.mp3",
+    "heard": [
+     "అవును.",
+     "అవును."
+    ]
+   },
+   {
+    "id": "te:no",
+    "concept": "no",
+    "num": "04",
+    "text": "కాదు",
+    "roman": "Kaadu",
+    "meaning": "No",
+    "essential": true,
+    "teach": [
+     "telugu/teach/04-no-1.mp3",
+     "telugu/teach/04-no-2.mp3"
+    ],
+    "test": "telugu/speak/04-no.mp3",
+    "heard": [
+     "కాదు.",
+     "కార్ది."
+    ]
+   },
+   {
+    "id": "te:bathroom",
+    "concept": "bathroom",
+    "num": "05",
+    "text": "బాత్రూమ్ కి వెళ్ళాలి",
+    "roman": "Bathroom ki vellaali",
+    "meaning": "I need the bathroom",
+    "essential": true,
+    "teach": [
+     "telugu/teach/05-bathroom-1.mp3",
+     "telugu/teach/05-bathroom-2.mp3"
+    ],
+    "test": "telugu/speak/05-bathroom.mp3",
+    "heard": [
+     "బాత్ రూమ్ కి వెళ్ళాలి.",
+     "బస్సును కి వెళ్ళాలి."
+    ]
+   },
+   {
+    "id": "te:medicine",
+    "concept": "medicine",
+    "num": "06",
+    "text": "మందుల టైమ్ అయ్యింది",
+    "roman": "Mandula time ayyindi",
+    "meaning": "It's time for my medicine",
+    "essential": true,
+    "teach": [
+     "telugu/teach/06-medicine-1.mp3",
+     "telugu/teach/06-medicine-2.mp3"
+    ],
+    "test": "telugu/speak/06-medicine.mp3",
+    "heard": [
+     "మండే టైం అయింది.",
+     "మండీలో ఏం లేదు."
+    ]
+   },
+   {
+    "id": "te:call_son",
+    "concept": "call_son",
+    "num": "07",
+    "text": "అబ్బాయికి ఫోన్ చెయ్యి",
+    "roman": "Abbaayiki phone cheyyi",
+    "meaning": "Call my son",
+    "essential": true,
+    "teach": [
+     "telugu/teach/07-call-son-1.mp3",
+     "telugu/teach/07-call-son-2.mp3"
+    ],
+    "test": "telugu/speak/07-call-son.mp3",
+    "heard": [
+     "అబ్బాయి.",
+     "అబ్బాయికి ఫోన్ చేసి."
+    ]
+   },
+   {
+    "id": "te:help",
+    "concept": "help",
+    "num": "08",
+    "text": "సహాయం చేయండి",
+    "roman": "Sahaayam cheyandi",
+    "meaning": "Please help me",
+    "essential": true,
+    "teach": [
+     "telugu/teach/08-help-1.mp3",
+     "telugu/teach/08-help-2.mp3"
+    ],
+    "test": "telugu/speak/08-help.mp3",
+    "heard": [
+     "కహన్ సియాలి.",
+     "కహానికే."
+    ]
+   },
+   {
+    "id": "te:breathe",
+    "concept": "breathe",
+    "num": "09",
+    "text": "ఊపిరి ఆడటం లేదు",
+    "roman": "Oopiri aadatam ledu",
+    "meaning": "I can't breathe",
+    "essential": true,
+    "teach": [
+     "telugu/teach/09-breathe-1.mp3",
+     "telugu/teach/09-breathe-2.mp3"
+    ],
+    "test": "telugu/speak/09-breathe.mp3",
+    "heard": [
+     "పూరి ఆటంలు.",
+     "ఇది ఆరట నీది."
+    ]
+   },
+   {
+    "id": "te:fine",
+    "concept": "fine",
+    "num": "10",
+    "text": "నేను బాగున్నాను",
+    "roman": "Nenu baagunnaanu",
+    "meaning": "I am fine",
+    "essential": true,
+    "teach": [
+     "telugu/teach/10-fine-1.mp3",
+     "telugu/teach/10-fine-2.mp3"
+    ],
+    "test": "telugu/speak/10-fine.mp3",
+    "heard": [
+     "నేను బాగున్నాను.",
+     "నేను బాగున్నాను."
+    ]
+   },
+   {
+    "id": "te:tea",
+    "concept": "tea",
+    "num": "11",
+    "text": "నాకు టీ కావాలి",
+    "roman": "Naaku tea kaavali",
+    "meaning": "I want tea",
+    "essential": false,
+    "teach": [
+     "telugu/teach/11-tea-1.mp3",
+     "telugu/teach/11-tea-2.mp3"
+    ],
+    "test": "telugu/speak/11-tea.mp3",
+    "heard": [
+     "",
+     ""
+    ]
+   },
+   {
+    "id": "te:hungry",
+    "concept": "hungry",
+    "num": "12",
+    "text": "నాకు ఆకలిగా ఉంది",
+    "roman": "Naaku aakaliga undi",
+    "meaning": "I am hungry",
+    "essential": false,
+    "teach": [
+     "telugu/teach/12-hungry-1.mp3",
+     "telugu/teach/12-hungry-2.mp3"
+    ],
+    "test": "telugu/speak/12-hungry.mp3",
+    "heard": [
+     "",
+     ""
+    ]
+   },
+   {
+    "id": "te:call_daughter",
+    "concept": "call_daughter",
+    "num": "13",
+    "text": "అమ్మాయికి ఫోన్ చెయ్యి",
+    "roman": "Ammaayiki phone cheyyi",
+    "meaning": "Call my daughter",
+    "essential": false,
+    "teach": [
+     "telugu/teach/13-call-daughter-1.mp3",
+     "telugu/teach/13-call-daughter-2.mp3"
+    ],
+    "test": "telugu/speak/13-call-daughter.mp3",
+    "heard": [
+     "",
+     ""
+    ]
+   },
+   {
+    "id": "te:call_doctor",
+    "concept": "call_doctor",
+    "num": "14",
+    "text": "డాక్టర్ ని పిలవండి",
+    "roman": "Doctor ni pilavandi",
+    "meaning": "Call the doctor",
+    "essential": false,
+    "teach": [
+     "telugu/teach/14-call-doctor-1.mp3",
+     "telugu/teach/14-call-doctor-2.mp3"
+    ],
+    "test": "telugu/speak/14-call-doctor.mp3",
+    "heard": [
+     "",
+     ""
+    ]
+   },
+   {
+    "id": "te:chest_pain",
+    "concept": "chest_pain",
+    "num": "15",
+    "text": "ఛాతీలో నొప్పిగా ఉంది",
+    "roman": "Chaateelo noppiga undi",
+    "meaning": "I have chest pain",
+    "essential": false,
+    "teach": [
+     "telugu/teach/15-chest-pain-1.mp3",
+     "telugu/teach/15-chest-pain-2.mp3"
+    ],
+    "test": "telugu/speak/15-chest-pain.mp3",
+    "heard": [
+     "",
+     ""
+    ]
+   },
+   {
+    "id": "te:fell",
+    "concept": "fell",
+    "num": "16",
+    "text": "నేను కింద పడ్డాను",
+    "roman": "Nenu kinda paddaanu",
+    "meaning": "I fell down",
+    "essential": false,
+    "teach": [
+     "telugu/teach/16-fell-1.mp3",
+     "telugu/teach/16-fell-2.mp3"
+    ],
+    "test": "telugu/speak/16-fell.mp3",
+    "heard": [
+     "",
+     ""
+    ]
+   },
+   {
+    "id": "te:dizzy",
+    "concept": "dizzy",
+    "num": "17",
+    "text": "తల తిరుగుతోంది",
+    "roman": "Tala tirugutondi",
+    "meaning": "I feel dizzy",
+    "essential": false,
+    "teach": [
+     "telugu/teach/17-dizzy-1.mp3",
+     "telugu/teach/17-dizzy-2.mp3"
+    ],
+    "test": "telugu/speak/17-dizzy.mp3",
+    "heard": [
+     "",
+     ""
+    ]
+   },
+   {
+    "id": "te:cold",
+    "concept": "cold",
+    "num": "18",
+    "text": "నాకు చలిగా ఉంది",
+    "roman": "Naaku chaliga undi",
+    "meaning": "I feel cold",
+    "essential": false,
+    "teach": [
+     "telugu/teach/18-cold-1.mp3",
+     "telugu/teach/18-cold-2.mp3"
+    ],
+    "test": "telugu/speak/18-cold.mp3",
+    "heard": [
+     "",
+     ""
+    ]
+   },
+   {
+    "id": "te:fan_on",
+    "concept": "fan_on",
+    "num": "19",
+    "text": "ఫ్యాన్ వెయ్యి",
+    "roman": "Fan veyyi",
+    "meaning": "Turn on the fan",
+    "essential": false,
+    "teach": [
+     "telugu/teach/19-fan-on-1.mp3",
+     "telugu/teach/19-fan-on-2.mp3"
+    ],
+    "test": "telugu/speak/19-fan-on.mp3",
+    "heard": [
+     "",
+     ""
+    ]
+   },
+   {
+    "id": "te:fan_off",
+    "concept": "fan_off",
+    "num": "20",
+    "text": "ఫ్యాన్ ఆపు",
+    "roman": "Fan aapu",
+    "meaning": "Turn off the fan",
+    "essential": false,
+    "teach": [
+     "telugu/teach/20-fan-off-1.mp3",
+     "telugu/teach/20-fan-off-2.mp3"
+    ],
+    "test": "telugu/speak/20-fan-off.mp3",
+    "heard": [
+     "",
+     ""
+    ]
+   },
+   {
+    "id": "te:light_off",
+    "concept": "light_off",
+    "num": "21",
+    "text": "లైట్ ఆపు",
+    "roman": "Light aapu",
+    "meaning": "Turn off the light",
+    "essential": false,
+    "teach": [
+     "telugu/teach/21-light-off-1.mp3",
+     "telugu/teach/21-light-off-2.mp3"
+    ],
+    "test": "telugu/speak/21-light-off.mp3",
+    "heard": [
+     "",
+     ""
+    ]
+   },
+   {
+    "id": "te:sleepy",
+    "concept": "sleepy",
+    "num": "22",
+    "text": "నాకు నిద్ర వస్తోంది",
+    "roman": "Naaku nidra vastondi",
+    "meaning": "I am sleepy",
+    "essential": false,
+    "teach": [
+     "telugu/teach/22-sleepy-1.mp3",
+     "telugu/teach/22-sleepy-2.mp3"
+    ],
+    "test": "telugu/speak/22-sleepy.mp3",
+    "heard": [
+     "",
+     ""
+    ]
+   },
+   {
+    "id": "te:tired",
+    "concept": "tired",
+    "num": "23",
+    "text": "నేను అలసిపోయాను",
+    "roman": "Nenu alasipoyaanu",
+    "meaning": "I feel tired",
+    "essential": false,
+    "teach": [
+     "telugu/teach/23-tired-1.mp3",
+     "telugu/teach/23-tired-2.mp3"
+    ],
+    "test": "telugu/speak/23-tired.mp3",
+    "heard": [
+     "",
+     ""
+    ]
+   },
+   {
+    "id": "te:sit_up",
+    "concept": "sit_up",
+    "num": "24",
+    "text": "నన్ను కూర్చోబెట్టు",
+    "roman": "Nannu koorchobettu",
+    "meaning": "Help me sit up",
+    "essential": false,
+    "teach": [
+     "telugu/teach/24-sit-up-1.mp3",
+     "telugu/teach/24-sit-up-2.mp3"
+    ],
+    "test": "telugu/speak/24-sit-up.mp3",
+    "heard": [
+     "",
+     ""
+    ]
+   },
+   {
+    "id": "te:lie_down",
+    "concept": "lie_down",
+    "num": "25",
+    "text": "నన్ను పడుకోబెట్టు",
+    "roman": "Nannu padukobettu",
+    "meaning": "Help me lie down",
+    "essential": false,
+    "teach": [
+     "telugu/teach/25-lie-down-1.mp3",
+     "telugu/teach/25-lie-down-2.mp3"
+    ],
+    "test": "telugu/speak/25-lie-down.mp3",
+    "heard": [
+     "",
+     ""
+    ]
+   },
+   {
+    "id": "te:tv_on",
+    "concept": "tv_on",
+    "num": "26",
+    "text": "టీవీ పెట్టు",
+    "roman": "TV pettu",
+    "meaning": "Turn on the TV",
+    "essential": false,
+    "teach": [
+     "telugu/teach/26-tv-on-1.mp3",
+     "telugu/teach/26-tv-on-2.mp3"
+    ],
+    "test": "telugu/speak/26-tv-on.mp3",
+    "heard": [
+     "",
+     ""
+    ]
+   },
+   {
+    "id": "te:wait",
+    "concept": "wait",
+    "num": "27",
+    "text": "కొంచెం ఆగండి",
+    "roman": "Konchem aagandi",
+    "meaning": "Please wait",
+    "essential": false,
+    "teach": [
+     "telugu/teach/27-wait-1.mp3",
+     "telugu/teach/27-wait-2.mp3"
+    ],
+    "test": "telugu/speak/27-wait.mp3",
+    "heard": [
+     "",
+     ""
+    ]
+   },
+   {
+    "id": "te:repeat",
+    "concept": "repeat",
+    "num": "28",
+    "text": "మళ్ళీ చెప్పండి",
+    "roman": "Malli cheppandi",
+    "meaning": "Please say that again",
+    "essential": false,
+    "teach": [
+     "telugu/teach/28-repeat-1.mp3",
+     "telugu/teach/28-repeat-2.mp3"
+    ],
+    "test": "telugu/speak/28-repeat.mp3",
+    "heard": [
+     "",
+     ""
+    ]
+   },
+   {
+    "id": "te:thanks",
+    "concept": "thanks",
+    "num": "29",
+    "text": "ధన్యవాదాలు",
+    "roman": "Dhanyavaadaalu",
+    "meaning": "Thank you",
+    "essential": false,
+    "teach": [
+     "telugu/teach/29-thanks-1.mp3",
+     "telugu/teach/29-thanks-2.mp3"
+    ],
+    "test": "telugu/speak/29-thanks.mp3",
+    "heard": [
+     "",
+     ""
+    ]
+   },
+   {
+    "id": "te:dont_want",
+    "concept": "dont_want",
+    "num": "30",
+    "text": "నాకు వద్దు",
+    "roman": "Naaku vaddu",
+    "meaning": "I don't want it",
+    "essential": false,
+    "teach": [
+     "telugu/teach/30-dont-want-1.mp3",
+     "telugu/teach/30-dont-want-2.mp3"
+    ],
+    "test": "telugu/speak/30-dont-want.mp3",
+    "heard": [
+     "",
+     ""
+    ]
+   }
+  ]
+ },
+ "hi": {
+  "language": "Hindi",
+  "folder": "hindi",
+  "severity": "severe",
+  "phrases": [
+   {
+    "id": "hi:water",
+    "concept": "water",
+    "num": "01",
+    "text": "मुझे पानी चाहिए",
+    "roman": "Mujhe paani chahiye",
+    "meaning": "I want water",
+    "essential": true,
+    "teach": [
+     "hindi/teach/01-water-1.mp3",
+     "hindi/teach/01-water-2.mp3"
+    ],
+    "test": "hindi/speak/01-water.mp3",
+    "heard": [
+     "मुझे पानी चाहिए।",
+     "मुझे पानी चाहिए।"
+    ]
+   },
+   {
+    "id": "hi:pain",
+    "concept": "pain",
+    "num": "02",
+    "text": "मुझे दर्द हो रहा है",
+    "roman": "Mujhe dard ho raha hai",
+    "meaning": "I am in pain",
+    "essential": true,
+    "teach": [
+     "hindi/teach/02-pain-1.mp3",
+     "hindi/teach/02-pain-2.mp3"
+    ],
+    "test": "hindi/speak/02-pain.mp3",
+    "heard": [
+     "मुझे दर्द हो रहा है।",
+     "दीपक धोरान।"
+    ]
+   },
+   {
+    "id": "hi:yes",
+    "concept": "yes",
+    "num": "03",
+    "text": "हाँ",
+    "roman": "Haan",
+    "meaning": "Yes",
+    "essential": true,
+    "teach": [
+     "hindi/teach/03-yes-1.mp3",
+     "hindi/teach/03-yes-2.mp3"
+    ],
+    "test": "hindi/speak/03-yes.mp3",
+    "heard": [
+     "हाँ।",
+     "हाँ।"
+    ]
+   },
+   {
+    "id": "hi:no",
+    "concept": "no",
+    "num": "04",
+    "text": "नहीं",
+    "roman": "Nahin",
+    "meaning": "No",
+    "essential": true,
+    "teach": [
+     "hindi/teach/04-no-1.mp3",
+     "hindi/teach/04-no-2.mp3"
+    ],
+    "test": "hindi/speak/04-no.mp3",
+    "heard": [
+     "नहीं।",
+     "नहीं।"
+    ]
+   },
+   {
+    "id": "hi:bathroom",
+    "concept": "bathroom",
+    "num": "05",
+    "text": "मुझे बाथरूम जाना है",
+    "roman": "Mujhe bathroom jaana hai",
+    "meaning": "I need the bathroom",
+    "essential": true,
+    "teach": [
+     "hindi/teach/05-bathroom-1.mp3",
+     "hindi/teach/05-bathroom-2.mp3"
+    ],
+    "test": "hindi/speak/05-bathroom.mp3",
+    "heard": [
+     "मुझे बाथरूम जाना है।",
+     "मुझे बाथरूम जाना है।"
+    ]
+   },
+   {
+    "id": "hi:medicine",
+    "concept": "medicine",
+    "num": "06",
+    "text": "दवाई का टाइम हो गया",
+    "roman": "Dawai ka time ho gaya",
+    "meaning": "It's time for my medicine",
+    "essential": true,
+    "teach": [
+     "hindi/teach/06-medicine-1.mp3",
+     "hindi/teach/06-medicine-2.mp3"
+    ],
+    "test": "hindi/speak/06-medicine.mp3",
+    "heard": [
+     "दवाई का टाइम हो गया।",
+     "दवाइयाँ कर दूँ, हो गया।"
+    ]
+   },
+   {
+    "id": "hi:call_son",
+    "concept": "call_son",
+    "num": "07",
+    "text": "बेटे को फ़ोन लगाओ",
+    "roman": "Bete ko phone lagao",
+    "meaning": "Call my son",
+    "essential": true,
+    "teach": [
+     "hindi/teach/07-call-son-1.mp3",
+     "hindi/teach/07-call-son-2.mp3"
+    ],
+    "test": "hindi/speak/07-call-son.mp3",
+    "heard": [
+     "बेटी को फोन लगाओ।",
+     "बेटे को फोन लगाओ।"
+    ]
+   },
+   {
+    "id": "hi:help",
+    "concept": "help",
+    "num": "08",
+    "text": "मदद करो",
+    "roman": "Madad karo",
+    "meaning": "Please help me",
+    "essential": true,
+    "teach": [
+     "hindi/teach/08-help-1.mp3",
+     "hindi/teach/08-help-2.mp3"
+    ],
+    "test": "hindi/speak/08-help.mp3",
+    "heard": [
+     "मदद करो।",
+     "मदद करो।"
+    ]
+   },
+   {
+    "id": "hi:breathe",
+    "concept": "breathe",
+    "num": "09",
+    "text": "साँस नहीं आ रही",
+    "roman": "Saans nahin aa rahi",
+    "meaning": "I can't breathe",
+    "essential": true,
+    "teach": [
+     "hindi/teach/09-breathe-1.mp3",
+     "hindi/teach/09-breathe-2.mp3"
+    ],
+    "test": "hindi/speak/09-breathe.mp3",
+    "heard": [
+     "हाँ, निहारी।",
+     "ताम ने आ रही।"
+    ]
+   },
+   {
+    "id": "hi:fine",
+    "concept": "fine",
+    "num": "10",
+    "text": "मैं ठीक हूँ",
+    "roman": "Main theek hoon",
+    "meaning": "I am fine",
+    "essential": true,
+    "teach": [
+     "hindi/teach/10-fine-1.mp3",
+     "hindi/teach/10-fine-2.mp3"
+    ],
+    "test": "hindi/speak/10-fine.mp3",
+    "heard": [
+     "मैं ठीक हूँ।",
+     "मैं ठीक हूँ।"
+    ]
+   },
+   {
+    "id": "hi:tea",
+    "concept": "tea",
+    "num": "11",
+    "text": "मुझे चाय चाहिए",
+    "roman": "Mujhe chai chahiye",
+    "meaning": "I want tea",
+    "essential": false,
+    "teach": [
+     "hindi/teach/11-tea-1.mp3",
+     "hindi/teach/11-tea-2.mp3"
+    ],
+    "test": "hindi/speak/11-tea.mp3",
+    "heard": [
+     "",
+     ""
+    ]
+   },
+   {
+    "id": "hi:hungry",
+    "concept": "hungry",
+    "num": "12",
+    "text": "मुझे भूख लगी है",
+    "roman": "Mujhe bhookh lagi hai",
+    "meaning": "I am hungry",
+    "essential": false,
+    "teach": [
+     "hindi/teach/12-hungry-1.mp3",
+     "hindi/teach/12-hungry-2.mp3"
+    ],
+    "test": "hindi/speak/12-hungry.mp3",
+    "heard": [
+     "",
+     ""
+    ]
+   },
+   {
+    "id": "hi:call_daughter",
+    "concept": "call_daughter",
+    "num": "13",
+    "text": "बेटी को फ़ोन लगाओ",
+    "roman": "Beti ko phone lagao",
+    "meaning": "Call my daughter",
+    "essential": false,
+    "teach": [
+     "hindi/teach/13-call-daughter-1.mp3",
+     "hindi/teach/13-call-daughter-2.mp3"
+    ],
+    "test": "hindi/speak/13-call-daughter.mp3",
+    "heard": [
+     "",
+     ""
+    ]
+   },
+   {
+    "id": "hi:call_doctor",
+    "concept": "call_doctor",
+    "num": "14",
+    "text": "डॉक्टर को बुलाओ",
+    "roman": "Doctor ko bulao",
+    "meaning": "Call the doctor",
+    "essential": false,
+    "teach": [
+     "hindi/teach/14-call-doctor-1.mp3",
+     "hindi/teach/14-call-doctor-2.mp3"
+    ],
+    "test": "hindi/speak/14-call-doctor.mp3",
+    "heard": [
+     "",
+     ""
+    ]
+   },
+   {
+    "id": "hi:chest_pain",
+    "concept": "chest_pain",
+    "num": "15",
+    "text": "सीने में दर्द है",
+    "roman": "Seene mein dard hai",
+    "meaning": "I have chest pain",
+    "essential": false,
+    "teach": [
+     "hindi/teach/15-chest-pain-1.mp3",
+     "hindi/teach/15-chest-pain-2.mp3"
+    ],
+    "test": "hindi/speak/15-chest-pain.mp3",
+    "heard": [
+     "",
+     ""
+    ]
+   },
+   {
+    "id": "hi:fell",
+    "concept": "fell",
+    "num": "16",
+    "text": "मैं गिर गया",
+    "roman": "Main gir gaya",
+    "meaning": "I fell down",
+    "essential": false,
+    "teach": [
+     "hindi/teach/16-fell-1.mp3",
+     "hindi/teach/16-fell-2.mp3"
+    ],
+    "test": "hindi/speak/16-fell.mp3",
+    "heard": [
+     "",
+     ""
+    ]
+   },
+   {
+    "id": "hi:dizzy",
+    "concept": "dizzy",
+    "num": "17",
+    "text": "चक्कर आ रहा है",
+    "roman": "Chakkar aa raha hai",
+    "meaning": "I feel dizzy",
+    "essential": false,
+    "teach": [
+     "hindi/teach/17-dizzy-1.mp3",
+     "hindi/teach/17-dizzy-2.mp3"
+    ],
+    "test": "hindi/speak/17-dizzy.mp3",
+    "heard": [
+     "",
+     ""
+    ]
+   },
+   {
+    "id": "hi:cold",
+    "concept": "cold",
+    "num": "18",
+    "text": "मुझे ठंड लग रही है",
+    "roman": "Mujhe thand lag rahi hai",
+    "meaning": "I feel cold",
+    "essential": false,
+    "teach": [
+     "hindi/teach/18-cold-1.mp3",
+     "hindi/teach/18-cold-2.mp3"
+    ],
+    "test": "hindi/speak/18-cold.mp3",
+    "heard": [
+     "",
+     ""
+    ]
+   },
+   {
+    "id": "hi:fan_on",
+    "concept": "fan_on",
+    "num": "19",
+    "text": "पंखा चला दो",
+    "roman": "Pankha chala do",
+    "meaning": "Turn on the fan",
+    "essential": false,
+    "teach": [
+     "hindi/teach/19-fan-on-1.mp3",
+     "hindi/teach/19-fan-on-2.mp3"
+    ],
+    "test": "hindi/speak/19-fan-on.mp3",
+    "heard": [
+     "",
+     ""
+    ]
+   },
+   {
+    "id": "hi:fan_off",
+    "concept": "fan_off",
+    "num": "20",
+    "text": "पंखा बंद करो",
+    "roman": "Pankha band karo",
+    "meaning": "Turn off the fan",
+    "essential": false,
+    "teach": [
+     "hindi/teach/20-fan-off-1.mp3",
+     "hindi/teach/20-fan-off-2.mp3"
+    ],
+    "test": "hindi/speak/20-fan-off.mp3",
+    "heard": [
+     "",
+     ""
+    ]
+   },
+   {
+    "id": "hi:light_off",
+    "concept": "light_off",
+    "num": "21",
+    "text": "लाइट बंद करो",
+    "roman": "Light band karo",
+    "meaning": "Turn off the light",
+    "essential": false,
+    "teach": [
+     "hindi/teach/21-light-off-1.mp3",
+     "hindi/teach/21-light-off-2.mp3"
+    ],
+    "test": "hindi/speak/21-light-off.mp3",
+    "heard": [
+     "",
+     ""
+    ]
+   },
+   {
+    "id": "hi:sleepy",
+    "concept": "sleepy",
+    "num": "22",
+    "text": "मुझे नींद आ रही है",
+    "roman": "Mujhe neend aa rahi hai",
+    "meaning": "I am sleepy",
+    "essential": false,
+    "teach": [
+     "hindi/teach/22-sleepy-1.mp3",
+     "hindi/teach/22-sleepy-2.mp3"
+    ],
+    "test": "hindi/speak/22-sleepy.mp3",
+    "heard": [
+     "",
+     ""
+    ]
+   },
+   {
+    "id": "hi:tired",
+    "concept": "tired",
+    "num": "23",
+    "text": "मुझे थकान हो रही है",
+    "roman": "Mujhe thakaan ho rahi hai",
+    "meaning": "I feel tired",
+    "essential": false,
+    "teach": [
+     "hindi/teach/23-tired-1.mp3",
+     "hindi/teach/23-tired-2.mp3"
+    ],
+    "test": "hindi/speak/23-tired.mp3",
+    "heard": [
+     "",
+     ""
+    ]
+   },
+   {
+    "id": "hi:sit_up",
+    "concept": "sit_up",
+    "num": "24",
+    "text": "मुझे बिठा दो",
+    "roman": "Mujhe bitha do",
+    "meaning": "Help me sit up",
+    "essential": false,
+    "teach": [
+     "hindi/teach/24-sit-up-1.mp3",
+     "hindi/teach/24-sit-up-2.mp3"
+    ],
+    "test": "hindi/speak/24-sit-up.mp3",
+    "heard": [
+     "",
+     ""
+    ]
+   },
+   {
+    "id": "hi:lie_down",
+    "concept": "lie_down",
+    "num": "25",
+    "text": "मुझे लिटा दो",
+    "roman": "Mujhe lita do",
+    "meaning": "Help me lie down",
+    "essential": false,
+    "teach": [
+     "hindi/teach/25-lie-down-1.mp3",
+     "hindi/teach/25-lie-down-2.mp3"
+    ],
+    "test": "hindi/speak/25-lie-down.mp3",
+    "heard": [
+     "",
+     ""
+    ]
+   },
+   {
+    "id": "hi:tv_on",
+    "concept": "tv_on",
+    "num": "26",
+    "text": "टीवी चला दो",
+    "roman": "TV chala do",
+    "meaning": "Turn on the TV",
+    "essential": false,
+    "teach": [
+     "hindi/teach/26-tv-on-1.mp3",
+     "hindi/teach/26-tv-on-2.mp3"
+    ],
+    "test": "hindi/speak/26-tv-on.mp3",
+    "heard": [
+     "",
+     ""
+    ]
+   },
+   {
+    "id": "hi:wait",
+    "concept": "wait",
+    "num": "27",
+    "text": "थोड़ा रुको",
+    "roman": "Thoda ruko",
+    "meaning": "Please wait",
+    "essential": false,
+    "teach": [
+     "hindi/teach/27-wait-1.mp3",
+     "hindi/teach/27-wait-2.mp3"
+    ],
+    "test": "hindi/speak/27-wait.mp3",
+    "heard": [
+     "",
+     ""
+    ]
+   },
+   {
+    "id": "hi:repeat",
+    "concept": "repeat",
+    "num": "28",
+    "text": "फिर से बोलो",
+    "roman": "Phir se bolo",
+    "meaning": "Please say that again",
+    "essential": false,
+    "teach": [
+     "hindi/teach/28-repeat-1.mp3",
+     "hindi/teach/28-repeat-2.mp3"
+    ],
+    "test": "hindi/speak/28-repeat.mp3",
+    "heard": [
+     "",
+     ""
+    ]
+   },
+   {
+    "id": "hi:thanks",
+    "concept": "thanks",
+    "num": "29",
+    "text": "धन्यवाद",
+    "roman": "Dhanyavaad",
+    "meaning": "Thank you",
+    "essential": false,
+    "teach": [
+     "hindi/teach/29-thanks-1.mp3",
+     "hindi/teach/29-thanks-2.mp3"
+    ],
+    "test": "hindi/speak/29-thanks.mp3",
+    "heard": [
+     "",
+     ""
+    ]
+   },
+   {
+    "id": "hi:dont_want",
+    "concept": "dont_want",
+    "num": "30",
+    "text": "मुझे नहीं चाहिए",
+    "roman": "Mujhe nahin chahiye",
+    "meaning": "I don't want it",
+    "essential": false,
+    "teach": [
+     "hindi/teach/30-dont-want-1.mp3",
+     "hindi/teach/30-dont-want-2.mp3"
+    ],
+    "test": "hindi/speak/30-dont-want.mp3",
+    "heard": [
+     "",
+     ""
+    ]
+   }
+  ]
+ },
+ "en": {
+  "language": "English",
+  "folder": "english",
+  "severity": "moderate",
+  "phrases": [
+   {
+    "id": "en:water",
+    "concept": "water",
+    "num": "01",
+    "text": "I want water",
+    "roman": "",
+    "meaning": "I want water",
+    "essential": true,
+    "teach": [
+     "english/teach/01-water-1.mp3",
+     "english/teach/01-water-2.mp3"
+    ],
+    "test": "english/speak/01-water.mp3",
+    "heard": [
+     "I want water.",
+     "I want more."
+    ]
+   },
+   {
+    "id": "en:pain",
+    "concept": "pain",
+    "num": "02",
+    "text": "I am in pain",
+    "roman": "",
+    "meaning": "I am in pain",
+    "essential": true,
+    "teach": [
+     "english/teach/02-pain-1.mp3",
+     "english/teach/02-pain-2.mp3"
+    ],
+    "test": "english/speak/02-pain.mp3",
+    "heard": [
+     "I am indeed.",
+     "I'm in pain."
+    ]
+   },
+   {
+    "id": "en:yes",
+    "concept": "yes",
+    "num": "03",
+    "text": "Yes",
+    "roman": "",
+    "meaning": "Yes",
+    "essential": true,
+    "teach": [
+     "english/teach/03-yes-1.mp3",
+     "english/teach/03-yes-2.mp3"
+    ],
+    "test": "english/speak/03-yes.mp3",
+    "heard": [
+     "Yes.",
+     "Yes."
+    ]
+   },
+   {
+    "id": "en:no",
+    "concept": "no",
+    "num": "04",
+    "text": "No",
+    "roman": "",
+    "meaning": "No",
+    "essential": true,
+    "teach": [
+     "english/teach/04-no-1.mp3",
+     "english/teach/04-no-2.mp3"
+    ],
+    "test": "english/speak/04-no.mp3",
+    "heard": [
+     "No.",
+     "No."
+    ]
+   },
+   {
+    "id": "en:bathroom",
+    "concept": "bathroom",
+    "num": "05",
+    "text": "I need the bathroom",
+    "roman": "",
+    "meaning": "I need the bathroom",
+    "essential": true,
+    "teach": [
+     "english/teach/05-bathroom-1.mp3",
+     "english/teach/05-bathroom-2.mp3"
+    ],
+    "test": "english/speak/05-bathroom.mp3",
+    "heard": [
+     "I need the bathroom.",
+     "I need the bathroom."
+    ]
+   },
+   {
+    "id": "en:medicine",
+    "concept": "medicine",
+    "num": "06",
+    "text": "It's time for my medicine",
+    "roman": "",
+    "meaning": "It's time for my medicine",
+    "essential": true,
+    "teach": [
+     "english/teach/06-medicine-1.mp3",
+     "english/teach/06-medicine-2.mp3"
+    ],
+    "test": "english/speak/06-medicine.mp3",
+    "heard": [
+     "It's time for my medicine.",
+     "It's time for my medicine."
+    ]
+   },
+   {
+    "id": "en:call_son",
+    "concept": "call_son",
+    "num": "07",
+    "text": "Call my son",
+    "roman": "",
+    "meaning": "Call my son",
+    "essential": true,
+    "teach": [
+     "english/teach/07-call-son-1.mp3",
+     "english/teach/07-call-son-2.mp3"
+    ],
+    "test": "english/speak/07-call-son.mp3",
+    "heard": [
+     "Call my friend.",
+     "Call my friend."
+    ]
+   },
+   {
+    "id": "en:help",
+    "concept": "help",
+    "num": "08",
+    "text": "Please help me",
+    "roman": "",
+    "meaning": "Please help me",
+    "essential": true,
+    "teach": [
+     "english/teach/08-help-1.mp3",
+     "english/teach/08-help-2.mp3"
+    ],
+    "test": "english/speak/08-help.mp3",
+    "heard": [
+     "Please help me.",
+     "Please help."
+    ]
+   },
+   {
+    "id": "en:breathe",
+    "concept": "breathe",
+    "num": "09",
+    "text": "I can't breathe",
+    "roman": "",
+    "meaning": "I can't breathe",
+    "essential": true,
+    "teach": [
+     "english/teach/09-breathe-1.mp3",
+     "english/teach/09-breathe-2.mp3"
+    ],
+    "test": "english/speak/09-breathe.mp3",
+    "heard": [
+     "I cannot breathe.",
+     "I cannot be."
+    ]
+   },
+   {
+    "id": "en:fine",
+    "concept": "fine",
+    "num": "10",
+    "text": "I am fine",
+    "roman": "",
+    "meaning": "I am fine",
+    "essential": true,
+    "teach": [
+     "english/teach/10-fine-1.mp3",
+     "english/teach/10-fine-2.mp3"
+    ],
+    "test": "english/speak/10-fine.mp3",
+    "heard": [
+     "I am fine.",
+     "I'm fine."
+    ]
+   },
+   {
+    "id": "en:tea",
+    "concept": "tea",
+    "num": "11",
+    "text": "I want tea",
+    "roman": "",
+    "meaning": "I want tea",
+    "essential": false,
+    "teach": [
+     "english/teach/11-tea-1.mp3",
+     "english/teach/11-tea-2.mp3"
+    ],
+    "test": "english/speak/11-tea.mp3",
+    "heard": [
+     "",
+     ""
+    ]
+   },
+   {
+    "id": "en:hungry",
+    "concept": "hungry",
+    "num": "12",
+    "text": "I am hungry",
+    "roman": "",
+    "meaning": "I am hungry",
+    "essential": false,
+    "teach": [
+     "english/teach/12-hungry-1.mp3",
+     "english/teach/12-hungry-2.mp3"
+    ],
+    "test": "english/speak/12-hungry.mp3",
+    "heard": [
+     "",
+     ""
+    ]
+   },
+   {
+    "id": "en:call_daughter",
+    "concept": "call_daughter",
+    "num": "13",
+    "text": "Call my daughter",
+    "roman": "",
+    "meaning": "Call my daughter",
+    "essential": false,
+    "teach": [
+     "english/teach/13-call-daughter-1.mp3",
+     "english/teach/13-call-daughter-2.mp3"
+    ],
+    "test": "english/speak/13-call-daughter.mp3",
+    "heard": [
+     "",
+     ""
+    ]
+   },
+   {
+    "id": "en:call_doctor",
+    "concept": "call_doctor",
+    "num": "14",
+    "text": "Call the doctor",
+    "roman": "",
+    "meaning": "Call the doctor",
+    "essential": false,
+    "teach": [
+     "english/teach/14-call-doctor-1.mp3",
+     "english/teach/14-call-doctor-2.mp3"
+    ],
+    "test": "english/speak/14-call-doctor.mp3",
+    "heard": [
+     "",
+     ""
+    ]
+   },
+   {
+    "id": "en:chest_pain",
+    "concept": "chest_pain",
+    "num": "15",
+    "text": "I have chest pain",
+    "roman": "",
+    "meaning": "I have chest pain",
+    "essential": false,
+    "teach": [
+     "english/teach/15-chest-pain-1.mp3",
+     "english/teach/15-chest-pain-2.mp3"
+    ],
+    "test": "english/speak/15-chest-pain.mp3",
+    "heard": [
+     "",
+     ""
+    ]
+   },
+   {
+    "id": "en:fell",
+    "concept": "fell",
+    "num": "16",
+    "text": "I fell down",
+    "roman": "",
+    "meaning": "I fell down",
+    "essential": false,
+    "teach": [
+     "english/teach/16-fell-1.mp3",
+     "english/teach/16-fell-2.mp3"
+    ],
+    "test": "english/speak/16-fell.mp3",
+    "heard": [
+     "",
+     ""
+    ]
+   },
+   {
+    "id": "en:dizzy",
+    "concept": "dizzy",
+    "num": "17",
+    "text": "I feel dizzy",
+    "roman": "",
+    "meaning": "I feel dizzy",
+    "essential": false,
+    "teach": [
+     "english/teach/17-dizzy-1.mp3",
+     "english/teach/17-dizzy-2.mp3"
+    ],
+    "test": "english/speak/17-dizzy.mp3",
+    "heard": [
+     "",
+     ""
+    ]
+   },
+   {
+    "id": "en:cold",
+    "concept": "cold",
+    "num": "18",
+    "text": "I feel cold",
+    "roman": "",
+    "meaning": "I feel cold",
+    "essential": false,
+    "teach": [
+     "english/teach/18-cold-1.mp3",
+     "english/teach/18-cold-2.mp3"
+    ],
+    "test": "english/speak/18-cold.mp3",
+    "heard": [
+     "",
+     ""
+    ]
+   },
+   {
+    "id": "en:fan_on",
+    "concept": "fan_on",
+    "num": "19",
+    "text": "Turn on the fan",
+    "roman": "",
+    "meaning": "Turn on the fan",
+    "essential": false,
+    "teach": [
+     "english/teach/19-fan-on-1.mp3",
+     "english/teach/19-fan-on-2.mp3"
+    ],
+    "test": "english/speak/19-fan-on.mp3",
+    "heard": [
+     "",
+     ""
+    ]
+   },
+   {
+    "id": "en:fan_off",
+    "concept": "fan_off",
+    "num": "20",
+    "text": "Turn off the fan",
+    "roman": "",
+    "meaning": "Turn off the fan",
+    "essential": false,
+    "teach": [
+     "english/teach/20-fan-off-1.mp3",
+     "english/teach/20-fan-off-2.mp3"
+    ],
+    "test": "english/speak/20-fan-off.mp3",
+    "heard": [
+     "",
+     ""
+    ]
+   },
+   {
+    "id": "en:light_off",
+    "concept": "light_off",
+    "num": "21",
+    "text": "Turn off the light",
+    "roman": "",
+    "meaning": "Turn off the light",
+    "essential": false,
+    "teach": [
+     "english/teach/21-light-off-1.mp3",
+     "english/teach/21-light-off-2.mp3"
+    ],
+    "test": "english/speak/21-light-off.mp3",
+    "heard": [
+     "",
+     ""
+    ]
+   },
+   {
+    "id": "en:sleepy",
+    "concept": "sleepy",
+    "num": "22",
+    "text": "I am sleepy",
+    "roman": "",
+    "meaning": "I am sleepy",
+    "essential": false,
+    "teach": [
+     "english/teach/22-sleepy-1.mp3",
+     "english/teach/22-sleepy-2.mp3"
+    ],
+    "test": "english/speak/22-sleepy.mp3",
+    "heard": [
+     "",
+     ""
+    ]
+   },
+   {
+    "id": "en:tired",
+    "concept": "tired",
+    "num": "23",
+    "text": "I feel tired",
+    "roman": "",
+    "meaning": "I feel tired",
+    "essential": false,
+    "teach": [
+     "english/teach/23-tired-1.mp3",
+     "english/teach/23-tired-2.mp3"
+    ],
+    "test": "english/speak/23-tired.mp3",
+    "heard": [
+     "",
+     ""
+    ]
+   },
+   {
+    "id": "en:sit_up",
+    "concept": "sit_up",
+    "num": "24",
+    "text": "Help me sit up",
+    "roman": "",
+    "meaning": "Help me sit up",
+    "essential": false,
+    "teach": [
+     "english/teach/24-sit-up-1.mp3",
+     "english/teach/24-sit-up-2.mp3"
+    ],
+    "test": "english/speak/24-sit-up.mp3",
+    "heard": [
+     "",
+     ""
+    ]
+   },
+   {
+    "id": "en:lie_down",
+    "concept": "lie_down",
+    "num": "25",
+    "text": "Help me lie down",
+    "roman": "",
+    "meaning": "Help me lie down",
+    "essential": false,
+    "teach": [
+     "english/teach/25-lie-down-1.mp3",
+     "english/teach/25-lie-down-2.mp3"
+    ],
+    "test": "english/speak/25-lie-down.mp3",
+    "heard": [
+     "",
+     ""
+    ]
+   },
+   {
+    "id": "en:tv_on",
+    "concept": "tv_on",
+    "num": "26",
+    "text": "Turn on the TV",
+    "roman": "",
+    "meaning": "Turn on the TV",
+    "essential": false,
+    "teach": [
+     "english/teach/26-tv-on-1.mp3",
+     "english/teach/26-tv-on-2.mp3"
+    ],
+    "test": "english/speak/26-tv-on.mp3",
+    "heard": [
+     "",
+     ""
+    ]
+   },
+   {
+    "id": "en:wait",
+    "concept": "wait",
+    "num": "27",
+    "text": "Please wait",
+    "roman": "",
+    "meaning": "Please wait",
+    "essential": false,
+    "teach": [
+     "english/teach/27-wait-1.mp3",
+     "english/teach/27-wait-2.mp3"
+    ],
+    "test": "english/speak/27-wait.mp3",
+    "heard": [
+     "",
+     ""
+    ]
+   },
+   {
+    "id": "en:repeat",
+    "concept": "repeat",
+    "num": "28",
+    "text": "Please say that again",
+    "roman": "",
+    "meaning": "Please say that again",
+    "essential": false,
+    "teach": [
+     "english/teach/28-repeat-1.mp3",
+     "english/teach/28-repeat-2.mp3"
+    ],
+    "test": "english/speak/28-repeat.mp3",
+    "heard": [
+     "",
+     ""
+    ]
+   },
+   {
+    "id": "en:thanks",
+    "concept": "thanks",
+    "num": "29",
+    "text": "Thank you",
+    "roman": "",
+    "meaning": "Thank you",
+    "essential": false,
+    "teach": [
+     "english/teach/29-thanks-1.mp3",
+     "english/teach/29-thanks-2.mp3"
+    ],
+    "test": "english/speak/29-thanks.mp3",
+    "heard": [
+     "",
+     ""
+    ]
+   },
+   {
+    "id": "en:dont_want",
+    "concept": "dont_want",
+    "num": "30",
+    "text": "I don't want it",
+    "roman": "",
+    "meaning": "I don't want it",
+    "essential": false,
+    "teach": [
+     "english/teach/30-dont-want-1.mp3",
+     "english/teach/30-dont-want-2.mp3"
+    ],
+    "test": "english/speak/30-dont-want.mp3",
+    "heard": [
+     "",
+     ""
+    ]
+   }
+  ]
+ }
+}
