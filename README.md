@@ -4,6 +4,8 @@
 
 Telugu first, 13 Indian languages. Works offline. Runs without any API keys.
 
+**Live:** **https://apniawaaz.duckdns.org**. Pick a language → **Try a sample voice** → tap a recording. No microphone or speech impairment needed.
+
 **Tested on real dysarthric speech** (TORGO database, 6 speakers with cerebral palsy or ALS): taught with two recordings per phrase, the on-device sound model alone recognises **80.6%** of utterances on the first guess, and **93.5%** within the top three, from a 10-phrase vocabulary. When it says "high confidence", it is right 100% of the time. [Full evaluation →](docs/EVALUATION.md)
 
 > Built for the Scaler × Wispr Flow hackathon, *India Runs on Voice*, track **Everyday access for all**, by team **VoIP – Voice of India Protocol**.
@@ -167,7 +169,14 @@ These are TORGO single words chosen to sound alike (*sip / slip / sigh*), matche
 
 ## Deploy (live link)
 
-Any Docker host works. On [Render](https://render.com), choose **New → Blueprint** and pick this repo: `render.yaml` sets up a free web service with a health check. The HTTPS URL it gives is required for the microphone. Add `SARVAM_API_KEY` / `GROQ_API_KEY` in the dashboard if you want the cloud engines.
+The live link, **https://apniawaaz.duckdns.org**, runs on an Oracle Cloud Ampere VM:
+- the Node server runs under `pm2` on `127.0.0.1:8090`;
+- nginx serves HTTPS with a Let's Encrypt certificate that renews itself;
+- `TRUST_PROXY=1` is set, and nginx passes exactly one `X-Forwarded-For` address.
+
+To update it: `git pull && pm2 restart apni-awaaz`.
+
+Any Docker host works too. On [Render](https://render.com), choose **New → Blueprint** and pick this repo: `render.yaml` sets up a free web service with a health check. The HTTPS URL it gives is required for the microphone. Add `SARVAM_API_KEY` / `GROQ_API_KEY` in the dashboard if you want the cloud engines.
 
 The API is rate-limited per visitor (`RATE_LIMIT_PER_MIN`, 30 on Render) and for all visitors together (`GLOBAL_RATE_LIMIT_PER_MIN`, default 240), so a public link cannot drain the keys. `TRUST_PROXY=1` (set in `render.yaml`) makes the per-visitor limit use the visitor's real address behind Render's proxy. Leave it off when nothing sits in front of the server, so clients cannot fake their address.
 
