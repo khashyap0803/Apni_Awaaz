@@ -182,7 +182,7 @@ export function renderTeach(root, params = {}) {
     const { feat, analysis, trimmed } = extractFeatures(samples, SR);
     const quality = qualityCheck(analysis);
     if (quality !== 'ok') {
-      const msg = say({ silence: 'notHeard', long: 'tooLong', loud: 'tooLoud', noisy: 'tooNoisy' }[quality]);
+      const msg = say({ silence: 'notHeard', long: 'tooLong', loud: 'tooLoud', noisy: 'tooNoisy', quiet: 'speakUp' }[quality]);
       status.textContent = msg;
       if (!quiet) await speak(msg, lang, voiceOpts());
       return false;

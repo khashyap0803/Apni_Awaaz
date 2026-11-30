@@ -149,3 +149,12 @@ test('a long pause in the middle of a phrase no longer stops it matching', async
   const fO = extractFeatures(other).feat;
   assert.ok(dtw(fA, fT) < dtw(fA, fO), 'still closest to the same phrase');
 });
+
+test('a faint recording barely above the room is "quiet", a soft but clear one is kept', () => {
+  const x = word(['a', 'i', 'u'], { pad: 0.5 });
+  const scaled = (g, noise) => x.map((v, i) => v * g + (((i * 7919) % 997) / 997 - 0.5) * noise);
+  // Peak around -51 dB, only about 10 dB above the room: mostly room sound.
+  assert.equal(qualityCheck(analyzeSignal(scaled(0.02, 0.003))), 'quiet');
+  // Soft (peak around -52 dB) but 30 dB above a quiet room: kept.
+  assert.equal(qualityCheck(analyzeSignal(scaled(0.02, 0.0002))), 'ok');
+});

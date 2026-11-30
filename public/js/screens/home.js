@@ -235,8 +235,8 @@ export function renderHome(root) {
     setState('idle');
     if (result.status === 'silence') return tell('notHeard');
     if (result.quality === 'long') return tell('tooLong');
-    if ((result.quality === 'noisy' || result.quality === 'loud') && result.confidence < 0.45) {
-      return tell(result.quality === 'loud' ? 'tooLoud' : 'tooNoisy');
+    if (['noisy', 'loud', 'quiet'].includes(result.quality) && result.confidence < 0.45) {
+      return tell({ loud: 'tooLoud', noisy: 'tooNoisy', quiet: 'speakUp' }[result.quality]);
     }
     app.result = result;
     go('confirm');

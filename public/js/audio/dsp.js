@@ -248,7 +248,7 @@ export function isQuiet(a) {
 // A phrase should take seconds, not minutes, even when spoken slowly.
 export const MAX_PHRASE_MS = 12000;
 
-// 'ok' | 'silence' | 'long' | 'loud' | 'noisy'
+// 'ok' | 'silence' | 'long' | 'loud' | 'noisy' | 'quiet'
 // Short words ("sip", "up") have only ~100 ms of loud sound, and real phone
 // recordings often clip a little, so both limits are deliberately lenient.
 export function qualityCheck(a) {
@@ -258,6 +258,10 @@ export function qualityCheck(a) {
   if (a.keptMs > MAX_PHRASE_MS) return 'long';
   if (a.clippedRatio > 0.08) return 'loud';
   if (a.snrDb < 10 && a.noiseDb > -42) return 'noisy';
+  // Faint and barely above the room: mostly room sound, not a usable template.
+  // (Real dysarthric recordings in TORGO: median 35 dB above the noise, none of
+  // them both this faint and this close to it.)
+  if (a.snrDb < 12 && a.peakDb < -42) return 'quiet';
   return 'ok';
 }
 
