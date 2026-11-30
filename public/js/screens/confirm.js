@@ -4,28 +4,31 @@ import { h, icon, pct } from '../ui.js';
 import { app, go } from '../state.js';
 import { profile, isUrgentText } from '../profile.js';
 import { recorder } from '../audio/recorder.js';
-import { extractFeatures, qualityCheck } from '../audio/dsp.js';
-import { rankPhrases } from '../engine/acoustic.js';
-import { detectYesNo, textSimilarity } from '../engine/textmatch.js';
+import { textSimilarity } from '../engine/textmatch.js';
 import { engineLabel, transcriptMatches } from '../engine/recognizer.js';
-import { BrowserASR, speak, stopSpeaking } from '../speech.js';
-import { langOf, yesWords, noWords } from '../data/languages.js';
+import { speak, stopSpeaking } from '../speech.js';
 import { t, en, tIn, hasUiStrings } from '../i18n.js';
 import { confidenceMeter, phrasePicker, sentenceText, bar } from '../components.js';
+import { canAnswerByVoice, decideYesNo, listenYesNo } from '../yesno.js';
+import { playSample, sampleAnswer, sampleAudio, stopSample } from '../samples.js';
 
 export function renderConfirm(root) {
   const r = app.result;
   if (!r) return go('home');
   const lang = r.lang;
-  const L = langOf(lang);
   const settings = profile.settings;
   const voiceOpts = () => ({ rate: settings.rate, cloud: settings.cloudVoice });
   const top = r.candidates[0] || null;
   let phase = 'confirm';
-  let asr = null;
   let closePicker = null;
 
-  const voiceHint = h('p', { class: 'voice-hint', hidden: true }, icon('mic', 18), ' ', t('sayYesNo'));
+  const voiceHintText = h('span', null, t('sayYesNo'));
+  const voiceHint = h('p', { class: 'voice-hint', hidden: true, role: 'status', 'aria-live': 'polite' }, icon('mic', 18), ' ', voiceHintText);
+  const setHint = (text, listening = false) => {
+    voiceHint.hidden = !text;
+    voiceHint.classList.toggle('listening', listening);
+    voiceHintText.textContent = text || '';
+  };
   const optionsBox = h('div', { class: 'options' });
 
   const audioBlob = () => (settings.keepAudio && r.wav ? new Blob([r.wav], { type: 'audio/wav' }) : null);
@@ -35,9 +38,9 @@ export function renderConfirm(root) {
     if (phase !== 'confirm') return;
     phase = 'done';
     closePicker?.();
-    asr?.abort();
     if (recorder.state === 'recording') recorder.cancel();
     stopSpeaking();
+    stopSample();
     const phrase = cand.phraseId ? profile.phrases.get(cand.phraseId) : null;
     const text = cand.text;
     const urgent = phrase ? phrase.urgent : !!(r.llm?.urgent || isUrgentText(text));
@@ -60,7 +63,7 @@ export function renderConfirm(root) {
       feat: phrase ? null : r.feat || null,
       audio: phrase ? null : audioBlob(),
     });
-    app.done = { text, phrase, urgent, lang, source: 'confirm', free: !phrase, feat: phrase ? null : r.feat, wav: r.wav };
+    app.done = { text, phrase, urgent, lang, source: 'confirm', free: !phrase, feat: phrase ? null : r.feat, wav: r.wav, atMic: !app.input?.typedText && !app.input?.fromFile, sample: app.input?.sample || null };
     go('done');
   }
 
@@ -107,54 +110,48 @@ export function renderConfirm(root) {
   }
 
   function stopListening() {
-    asr?.abort();
-    asr = null;
     if (recorder.state === 'recording') recorder.cancel();
-    voiceHint.hidden = true;
+    stopSample();
+    setHint('');
   }
 
-  async function listenYesNo() {
-    // Typed text or an audio file (demo / no microphone): answer by tapping.
-    if (!settings.voiceConfirm || phase !== 'confirm' || !top || app.input?.typedText || app.input?.fromFile) return;
-    const yesRecs = profile.recordingsFor(`${lang}:yes`);
-    const noRecs = profile.recordingsFor(`${lang}:no`);
-    const acousticYesNo = yesRecs.length > 0 && noRecs.length > 0;
-    const useAsr = !acousticYesNo && settings.browserAsr && BrowserASR.supported();
-    if (!acousticYesNo && !useAsr) return;
-    voiceHint.hidden = false;
-    if (useAsr) {
-      asr = new BrowserASR();
-      asr.start(L.bcp47);
-    }
-    let rec;
-    try {
-      rec = await recorder.record({ silenceMs: 1200, maxMs: 4500, noSpeechMs: 5000 });
-    } catch {
-      stopListening();
-      return;
-    }
-    const text = asr ? await asr.stop() : '';
-    asr = null;
-    voiceHint.hidden = true;
-    if (!rec || phase !== 'confirm') return;
-    let answer = null;
-    if (acousticYesNo) {
-      const { feat, analysis } = extractFeatures(rec.samples);
-      if (qualityCheck(analysis) !== 'silence') {
-        const ranked = rankPhrases(feat, [...yesRecs, ...noRecs].map((s) => ({ phraseId: s.phraseId, feat: s.feat })));
-        const y = ranked.find((x) => x.phraseId.endsWith(':yes'));
-        const n = ranked.find((x) => x.phraseId.endsWith(':no'));
-        const threshold = profile.calib[lang]?.threshold;
-        const near = (d) => !threshold || d < threshold * 1.25;
-        if (y && n && near(Math.min(y.dist, n.dist))) {
-          if (y.dist < n.dist * 0.92) answer = 'yes';
-          else if (n.dist < y.dist * 0.92) answer = 'no';
-        }
-      }
-    }
-    if (!answer && text) answer = detectYesNo(text, yesWords(lang), noWords(lang));
+  const act = (answer) => {
+    if (phase !== 'confirm') return;
     if (answer === 'yes') finalize(top, 0);
-    else if (answer === 'no') onNo();
+    else if (answer === 'no') {
+      setHint('');
+      onNo();
+    } else setHint(t('notCaught'));
+  };
+
+  // Answer "is that right?" by voice (yesno.js: the person's own yes / no
+  // recordings, plus speech-to-text, so any voice works).
+  async function voiceAnswer() {
+    if (!settings.voiceConfirm || phase !== 'confirm' || !top) return;
+    if (app.input?.sample) return sampleVoiceAnswer();
+    // Typed text or an uploaded file: nobody is at the microphone, so tap.
+    if (app.input?.typedText || app.input?.fromFile) return;
+    if (!canAnswerByVoice(lang)) return;
+    const answer = await listenYesNo(lang, {
+      isActive: () => phase === 'confirm',
+      onListening: (i) => setHint(i ? `${t('notCaught').split('.')[0]}. ${t('listeningYesNo')}` : t('listeningYesNo'), true),
+    });
+    act(answer);
+  }
+
+  // Demo with a sample voice: the sample person answers too, in their own
+  // voice ("avunu" when the guess is what they said, "kaadu" when not), and
+  // the app has to understand that answer like any other.
+  async function sampleVoiceAnswer() {
+    const word = top.phraseId === app.input.sample ? 'yes' : 'no';
+    const rel = await sampleAnswer(lang, word);
+    if (!rel || phase !== 'confirm') return;
+    setHint(t('sampleAnswers'), true);
+    await new Promise((res) => setTimeout(res, 400));
+    const [samples] = await Promise.all([sampleAudio(rel), playSample(rel)]);
+    if (phase !== 'confirm') return;
+    const d = await decideYesNo(samples, lang);
+    act(d.answer);
   }
 
   // ----- nothing (or almost nothing) understood: never push a wild guess -----
@@ -288,7 +285,7 @@ export function renderConfirm(root) {
   (async () => {
     const prompt = hasUiStrings(lang) ? tIn(lang, 'youSaid', { x: top.text }) : top.text;
     await speak(prompt, lang, voiceOpts());
-    if (phase === 'confirm') listenYesNo();
+    if (phase === 'confirm') voiceAnswer();
   })();
 
   return () => {

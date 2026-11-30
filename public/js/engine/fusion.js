@@ -24,7 +24,9 @@ export function confidenceBucket(c) {
 }
 
 // phrases: Map(id -> { id, text, ... }); acoustic/text: posteriors; llm: sanitized LLM result.
-export function fuse({ phrases, acoustic = null, text = null, llm = null }) {
+// prior: Map(phraseId -> factor), a small head start for phrases that matter
+// for the person's health conditions (profile.conditionPrior).
+export function fuse({ phrases, acoustic = null, text = null, llm = null, prior = null }) {
   const cands = new Map();
   const phraseCand = (id) => {
     const p = phrases.get(id);
@@ -93,6 +95,7 @@ export function fuse({ phrases, acoustic = null, text = null, llm = null }) {
     c.score = wsum ? s / wsum : 0;
     c.agree = Object.values(tops).filter((k) => k === c.key).length;
     if (c.agree >= 2) c.score = Math.min(1, c.score + 0.1 * (c.agree - 1));
+    if (prior && c.phraseId && prior.has(c.phraseId)) c.score = Math.min(1, c.score * prior.get(c.phraseId));
   }
   // Drop candidates with essentially no support; "no idea" must look like no idea.
   const list = [...cands.values()]

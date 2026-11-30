@@ -8,6 +8,10 @@ export const app = {
   params: {},
   navigate: () => {},
   setLang: () => {},
+  // Opens WhatsApp or the phone dialer (a separate hook so tests never send anything).
+  openExternal: (url) => {
+    location.href = url;
+  },
 };
 
 export function go(route, params = {}) {

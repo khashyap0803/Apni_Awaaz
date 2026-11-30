@@ -14,6 +14,9 @@ import { fuse, textPosterior } from './fusion.js';
 import { api } from '../api.js';
 import { profile } from '../profile.js';
 import { langOf } from '../data/languages.js';
+import { conditionOf } from '../data/conditions.js';
+
+const conditionNames = (ids) => (ids || []).map((id) => conditionOf(id)?.name).filter(Boolean);
 
 const ENGINE_LABEL = { sarvam: 'Sarvam', whisper: 'Whisper', browser: 'Browser', typed: 'Typed' };
 export const engineLabel = (e) => ENGINE_LABEL[e] || e;
@@ -67,6 +70,7 @@ async function interpret(lang, transcripts, acoustic, text, phrases) {
     examples,
     vocabulary: profile.vocabWords(),
     recent: profile.recentSentences(lang),
+    conditions: conditionNames(profile.settings.conditions),
   });
   return out?.configured ? out : null;
 }
@@ -76,6 +80,7 @@ export async function recognize(input, { lang, onStage = () => {} }) {
   const t0 = performance.now();
   const timings = {};
   const phrases = profile.phraseMap(lang);
+  const prior = profile.conditionPrior(lang);
   const result = { status: 'ok', lang, transcripts: [], errors: [], timings };
 
   // 1 + 2: on-device
@@ -138,7 +143,7 @@ export async function recognize(input, { lang, onStage = () => {} }) {
   // 5: LLM, only when the on-device engines are not already sure, and only
   // when speech-to-text heard actual words. Given a lone "aa", it guesses from
   // the history and, in the real microphone test, overruled a correct sound match.
-  const prelim = fuse({ phrases, acoustic: result.acoustic, text: result.text });
+  const prelim = fuse({ phrases, acoustic: result.acoustic, text: result.text, prior });
   const needLlm = llmNeeded(prelim);
   const hasWords = hasWordsToInterpret(result.transcripts);
   if (api.llm && !needLlm) {
@@ -163,7 +168,7 @@ export async function recognize(input, { lang, onStage = () => {} }) {
   } else onStage('llm', 'skip', { reason: api.online ? 'key not set' : 'offline' });
 
   // 6: fusion
-  const fused = fuse({ phrases, acoustic: result.acoustic, text: result.text, llm: result.llm });
+  const fused = fuse({ phrases, acoustic: result.acoustic, text: result.text, llm: result.llm, prior });
   Object.assign(result, fused);
   // The raw transcript, shown as "what standard speech AI heard".
   result.heard = result.transcripts.find((t) => t.engine !== 'typed')?.text || result.transcripts[0]?.text || '';

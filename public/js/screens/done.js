@@ -1,30 +1,39 @@
 // The confirmed sentence: spoken aloud clearly, ready to send or call with.
+// Afterwards the app can ask by voice, "Send this to Ravi on WhatsApp?" (or,
+// for an emergency, "Call Ravi now?"), so the whole flow works hands-free.
 import { setChildren, h, icon, toast } from '../ui.js';
 import { app, go } from '../state.js';
 import { profile } from '../profile.js';
 import { speak, stopSpeaking } from '../speech.js';
 import { langOf } from '../data/languages.js';
-import { t } from '../i18n.js';
+import { t, tIn, hasUiStrings } from '../i18n.js';
 import { familyPhoneDigits, label, sentenceText } from '../components.js';
+import { canAnswerByVoice, decideYesNo, listenYesNo } from '../yesno.js';
+import { recorder } from '../audio/recorder.js';
+import { playSample, sampleAnswer, sampleAudio, stopSample } from '../samples.js';
 
 export function renderDone(root) {
   const d = app.done;
   if (!d) return go('home');
   const L = langOf(d.lang);
-  const say = () => speak(d.text, d.lang, { rate: profile.settings.rate, cloud: profile.settings.cloudVoice });
+  const settings = profile.settings;
+  const voiceOpts = { rate: settings.rate, cloud: settings.cloudVoice };
+  const say = () => speak(d.text, d.lang, voiceOpts);
   const phone = familyPhoneDigits();
-  const familyName = profile.settings.familyName || t('callFamily');
+  const familyName = settings.familyName || t('callFamily');
+  const waUrl = `https://wa.me/${phone}?text=${encodeURIComponent(d.text)}`;
+  const telUrl = `tel:+${phone}`;
+  let destroyed = false;
 
   const callFamily = () => {
     if (!phone) {
       toast('Add a family phone number first.');
       return go('family');
     }
-    location.href = `tel:+${phone}`;
+    location.href = telUrl;
   };
   const whatsapp = () => {
-    const url = `https://wa.me/${phone}?text=${encodeURIComponent(d.text)}`;
-    window.open(url, '_blank', 'noopener');
+    window.open(waUrl, '_blank', 'noopener');
   };
   const copy = async () => {
     try {
@@ -42,6 +51,74 @@ export function renderDone(root) {
     toast('Saved as your phrase. It will be recognised next time.');
     setChildren(btn, icon('check', 18), 'Saved');
   };
+
+  // ----- "Send this to Ravi on WhatsApp?" -----
+  const action = d.urgent ? 'call' : 'whatsapp';
+  const name = settings.familyName || tIn(d.lang, 'yourFamily');
+  const ask = (key) => (hasUiStrings(d.lang) ? tIn(d.lang, key, { name }) : t(key, { name }));
+  const askText = h('p', { class: 'ask-text', role: 'status', 'aria-live': 'polite' });
+  const listening = h('p', { class: 'voice-hint', hidden: true }, icon('mic', 18), ' ', t('listeningYesNo'));
+  const openNow = () => app.openExternal(action === 'call' ? telUrl : waUrl);
+  const nudge = h('button', { class: 'btn primary', hidden: true, onclick: openNow }, icon(action === 'call' ? 'phone' : 'chat', 20), t('tapIfNothing'));
+  const askCard = h(
+    'div',
+    { class: 'ask-card', hidden: true },
+    askText,
+    listening,
+    h(
+      'div',
+      { class: 'row' },
+      h('button', { class: 'btn primary', onclick: () => answered('yes') }, icon('check', 20), t('yes')),
+      h('button', { class: 'btn ghost', onclick: () => answered('no') }, icon('x', 20), t('no'))
+    ),
+    nudge
+  );
+
+  let asked = false;
+  function answered(answer) {
+    if (!asked || destroyed) return;
+    asked = false;
+    if (recorder.state === 'recording') recorder.cancel();
+    listening.hidden = true;
+    if (answer === 'yes') {
+      openNow();
+      nudge.hidden = false;
+    } else if (answer === 'no') askText.textContent = ask('notSent');
+  }
+
+  async function afterSpeaking() {
+    if (destroyed || !phone || settings.afterConfirm === 'off') return;
+    askCard.hidden = false;
+    if (settings.afterConfirm === 'auto') {
+      askText.textContent = action === 'call' ? `${t('callFamily')}…` : 'WhatsApp…';
+      openNow();
+      nudge.hidden = false;
+      return;
+    }
+    asked = true;
+    const question = ask(action === 'call' ? 'askCall' : 'askWhatsapp');
+    askText.textContent = question;
+    await speak(question, d.lang, voiceOpts);
+    if (destroyed || !asked) return;
+    // Demo with a sample voice: the sample person says "avunu" to sending.
+    if (d.sample) {
+      const rel = await sampleAnswer(d.lang, 'yes');
+      if (!rel || destroyed || !asked) return;
+      listening.hidden = false;
+      const [samples] = await Promise.all([sampleAudio(rel), playSample(rel)]);
+      const res = await decideYesNo(samples, d.lang);
+      listening.hidden = true;
+      if (res.answer) answered(res.answer);
+      return;
+    }
+    // Only when someone is at the microphone (not typed text or an uploaded file).
+    if (!settings.voiceConfirm || !d.atMic || !canAnswerByVoice(d.lang)) return;
+    listening.hidden = false;
+    const answer = await listenYesNo(d.lang, { isActive: () => asked && !destroyed });
+    listening.hidden = true;
+    if (answer) answered(answer);
+    else if (asked) askText.textContent = `${question} ${t('notCaught')}`;
+  }
 
   root.append(
     h(
@@ -61,6 +138,7 @@ export function renderDone(root) {
           )
         : null,
       h('div', { class: 'done-card' }, h('div', { class: 'done-check', 'aria-hidden': 'true' }, icon('check', 30)), sentenceText(d.text, d.lang, d.phrase)),
+      askCard,
       h(
         'div',
         { class: 'action-grid' },
@@ -75,6 +153,12 @@ export function renderDone(root) {
     )
   );
 
-  say();
-  return () => stopSpeaking();
+  say().then(afterSpeaking);
+  return () => {
+    destroyed = true;
+    asked = false;
+    if (recorder.state === 'recording') recorder.cancel();
+    stopSpeaking();
+    stopSample();
+  };
 }

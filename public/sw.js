@@ -1,6 +1,6 @@
 // Service worker: network-first for the app shell (always fresh when online),
 // cache fallback so the app opens and quick phrases work offline.
-const VERSION = 'apni-awaaz-v8';
+const VERSION = 'apni-awaaz-v9';
 const SHELL = [
   '/',
   '/index.html',
@@ -20,6 +20,8 @@ const SHELL = [
   '/js/speech.js',
   '/js/components.js',
   '/js/samples.js',
+  '/js/yesno.js',
+  '/js/data/conditions.js',
   '/js/data/languages.js',
   '/js/data/phrases.js',
   '/js/data/demo.js',

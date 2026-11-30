@@ -2,6 +2,7 @@
 // speech AI heard each time, personal words, history and settings.
 import { openStorage } from './db.js';
 import { aliasesFor, starterPhrases, URGENT_WORDS } from './data/phrases.js';
+import { boostedConcepts, conditionPhrases, CONDITION_PRIOR } from './data/conditions.js';
 import { DEMO_HEARD, demoHistory } from './data/demo.js';
 import { toMatchKey } from './engine/translit.js';
 import { calibrate } from './engine/acoustic.js';
@@ -23,6 +24,8 @@ export const DEFAULT_SETTINGS = {
   cloudVoice: true,
   browserFilters: false, // the browser's noise suppression / auto gain (see recorder.js)
   micDeviceId: '', // '' = the browser's default microphone
+  afterConfirm: 'ask', // 'ask' (by voice), 'auto' or 'off': WhatsApp / call family after confirming
+  conditions: [], // health conditions (data/conditions.js)
   sampleVoice: {}, // languages with a sample voice loaded (samples.js)
 };
 
@@ -149,7 +152,35 @@ class Profile {
     return new Map(this.phrasesFor(lang).map((p) => [p.id, p]));
   }
 
+  // Phrases for the person's health conditions (data/conditions.js). Turning a
+  // condition off removes its phrases unless they have been taught.
+  async syncConditionPhrases(lang) {
+    const wanted = conditionPhrases(lang, this.settings.conditions);
+    const ids = new Set(wanted.map((p) => p.id));
+    const missing = wanted.filter((p) => !this.phrases.has(p.id));
+    const stale = [...this.phrases.values()].filter((p) => p.lang === lang && p.condition && !ids.has(p.id) && !this.recordingsFor(p.id).length);
+    for (const p of missing) {
+      p.createdAt = Date.now();
+      this.phrases.set(p.id, p);
+    }
+    for (const p of stale) this.phrases.delete(p.id);
+    if (missing.length) await this.store.putMany('phrases', missing);
+    if (stale.length) await this.store.deleteMany('phrases', stale.map((p) => p.id));
+    if (missing.length || stale.length) this.touch();
+    return { added: missing.length, removed: stale.length };
+  }
+
+  // Phrase ids with a small head start in recognition, for the person's conditions.
+  conditionPrior(lang) {
+    const concepts = boostedConcepts(this.settings.conditions);
+    const prior = new Map();
+    if (!concepts.size) return prior;
+    for (const p of this.phrasesFor(lang)) if (concepts.has(p.concept)) prior.set(p.id, CONDITION_PRIOR);
+    return prior;
+  }
+
   async ensureStarter(lang) {
+    if (this.settings.conditions?.length) await this.syncConditionPhrases(lang);
     const missing = starterPhrases(lang).filter((p) => !this.phrases.has(p.id));
     if (!missing.length) return;
     const now = Date.now();
@@ -375,7 +406,8 @@ class Profile {
   quickPhrases(lang, n = 12) {
     const usage = this.usage(lang);
     return this.phrasesFor(lang)
-      .map((p) => ({ p, score: (p.pinned ? 1e6 : 0) + (usage.get(p.id) || 0) * 100 + (p.essential ? 50 - (p.order || 0) : 0) }))
+      // Urgent phrases for the person's conditions come right after pinned ones.
+      .map((p) => ({ p, score: (p.pinned ? 1e6 : 0) + (p.condition && p.urgent ? 1e5 : 0) + (usage.get(p.id) || 0) * 100 + (p.essential ? 50 - (p.order || 0) : 0) }))
       .sort((a, b) => b.score - a.score)
       .slice(0, n)
       .map((x) => x.p);

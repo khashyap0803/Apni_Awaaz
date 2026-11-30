@@ -1093,7 +1093,28 @@ select {
   align-items: center;
   justify-content: center;
   gap: 6px;
+}
+.voice-hint.listening {
   animation: breathe 1.6s ease-in-out infinite;
+}
+.ask-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: center;
+  text-align: center;
+  padding: 14px;
+  border-radius: 16px;
+  border: 1.5px solid var(--border);
+  background: var(--surface-2);
+}
+.ask-card .row {
+  justify-content: center;
+}
+.condition-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .options {

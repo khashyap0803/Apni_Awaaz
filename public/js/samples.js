@@ -33,6 +33,13 @@ export async function sampleTests(lang) {
   return (m[lang]?.phrases || []).filter((p) => p.essential && p.test);
 }
 
+// The sample person's own spoken "yes" or "no" (a take not used for teaching),
+// so the demo can answer the app's questions by voice too.
+export async function sampleAnswer(lang, word) {
+  const m = await sampleManifest();
+  return m[lang]?.phrases?.find((p) => p.concept === word)?.test || null;
+}
+
 export async function sampleAudio(rel) {
   const res = await fetch(BASE + rel);
   if (!res.ok) throw new Error('Could not load the sample recording.');

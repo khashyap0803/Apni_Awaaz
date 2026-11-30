@@ -8,6 +8,49 @@ import { speak, hasDeviceVoice } from '../speech.js';
 import { t } from '../i18n.js';
 import { engineStatusList } from '../components.js';
 import { recorder, MicRecorder } from '../audio/recorder.js';
+import { CONDITIONS, conditionPhrases } from '../data/conditions.js';
+
+// Health conditions: each adds its own phrases and gives related phrases a
+// small head start in recognition (data/conditions.js).
+function conditionsCard(lang) {
+  const chosen = new Set(profile.settings.conditions || []);
+  const boxes = CONDITIONS.map((c) => {
+    const input = h('input', {
+      type: 'checkbox',
+      id: `cond-${c.id}`,
+      checked: chosen.has(c.id),
+      onchange: async () => {
+        if (input.checked) chosen.add(c.id);
+        else chosen.delete(c.id);
+        await profile.saveSettings({ conditions: [...chosen] });
+        const { added } = await profile.syncConditionPhrases(lang);
+        toast(added ? `Added ${added} phrase${added > 1 ? 's' : ''} for ${c.name}. Teach them in Teach my voice.` : 'Saved');
+      },
+    });
+    const adds = conditionPhrases('en', [c.id]).map((p) => p.text).join(' · ');
+    return h('label', { class: 'switch-row', for: `cond-${c.id}` }, h('span', null, h('strong', null, `${c.icon} ${c.name}`), h('span', { class: 'muted small' }, `Adds: ${adds}`)), input);
+  });
+  return h(
+    'div',
+    { class: 'card' },
+    h('h2', null, 'Health conditions'),
+    h('p', { class: 'muted small' }, 'Adds the phrases this person will need, shows their emergency phrases first, and helps recognition choose them when it is unsure.'),
+    h('div', { class: 'condition-list' }, boxes)
+  );
+}
+
+function afterConfirmPicker() {
+  const select = h(
+    'select',
+    { id: 'set-after', onchange: () => profile.saveSettings({ afterConfirm: select.value }) },
+    [
+      ['ask', 'Ask by voice: "Send to … on WhatsApp?" (or "Call …?" in an emergency)'],
+      ['auto', 'Do it straight away'],
+      ['off', 'Do nothing'],
+    ].map(([v, text]) => h('option', { value: v, selected: profile.settings.afterConfirm === v }, text))
+  );
+  return h('div', { class: 'mic-row' }, h('label', { for: 'set-after' }, h('strong', null, 'After a sentence is confirmed')), select, h('p', { class: 'muted small' }, 'Needs a family phone number (Family screen). WhatsApp opens with the sentence typed in; a call opens the dialer.'));
+}
 
 // Microphone choice: Chrome otherwise keeps the mic picked at the permission
 // prompt, even after a better one is plugged in.
@@ -139,6 +182,7 @@ export function renderSettings(root) {
       { class: 'settings' },
       h('h1', null, t('settings')),
       h('div', { class: 'card' }, h('h2', null, 'Language'), h('label', { for: 'set-lang' }, 'Speaking language'), langSelect),
+      conditionsCard(lang),
       h(
         'div',
         { class: 'card' },
@@ -155,7 +199,8 @@ export function renderSettings(root) {
         micPicker(),
         slider('pauseMs', 'Wait before stopping', { min: 1200, max: 5000, step: 100, fmt: (v) => `${(v / 1000).toFixed(1)} s pause` }),
         slider('repsPerPhrase', 'Recordings per phrase when teaching', { min: 1, max: 3, step: 1, fmt: (v) => `${v}×` }),
-        toggle('voiceConfirm', 'Answer yes / no by voice', 'After reading a guess back, listen for "avunu", "haan" or "yes".'),
+        toggle('voiceConfirm', 'Answer yes / no by voice', 'After reading a guess back, listen for "avunu", "haan" or "yes": the person\'s own taught yes / no, or any clear yes.'),
+        afterConfirmPicker(),
         toggle('browserAsr', 'Use browser speech recognition', 'Free, no key. Used when no cloud speech key is set. In Chrome, the browser sends this audio to Google to transcribe.'),
         toggle('keepAudio', 'Keep recordings for family review', 'Stored only on this phone.'),
         toggle('browserFilters', 'Browser noise filter', 'Off is better for unclear speech. Turn on only for steady noise such as a fan or a cooler, then teach your phrases again.', (on) => recorder.setBrowserFilters(on))

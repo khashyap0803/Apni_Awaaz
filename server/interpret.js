@@ -30,6 +30,7 @@ export function buildInterpretMessages(input) {
   const examples = (Array.isArray(input.examples) ? input.examples : []).slice(0, 60);
   const vocabulary = (Array.isArray(input.vocabulary) ? input.vocabulary : []).map((w) => str(w, 40)).filter(Boolean).slice(0, 50);
   const recent = (Array.isArray(input.recent) ? input.recent : []).map((r) => str(r, 120)).filter(Boolean).slice(0, 5);
+  const conditions = (Array.isArray(input.conditions) ? input.conditions : []).map((c) => str(c, 40)).filter(Boolean).slice(0, 6);
 
   const lines = [];
   lines.push(`Language: ${language}`);
@@ -50,6 +51,7 @@ export function buildInterpretMessages(input) {
   else lines.push('- (none yet)');
   if (vocabulary.length) lines.push('', `Personal vocabulary: ${vocabulary.join(', ')}`);
   if (recent.length) lines.push('', `Recently said: ${recent.join(' | ')}`);
+  if (conditions.length) lines.push('', `Health conditions: ${conditions.join(', ')} (phrases about these are more likely)`);
   lines.push('', 'Return the JSON object now.');
 
   return [
