@@ -90,7 +90,9 @@ export class MicRecorder {
   }
 
   // Resolves with { samples (16 kHz Float32Array), sampleRate, reason, durationMs } or null if cancelled.
-  async record({ silenceMs = 2500, maxMs = 15000, noSpeechMs = 8000, onLevel, onSpeechStart } = {}) {
+  // onStart fires once the microphone is really capturing (opening it can take
+  // a moment the first time), so "listening" is never shown too early.
+  async record({ silenceMs = 2500, maxMs = 15000, noSpeechMs = 8000, onLevel, onSpeechStart, onStart } = {}) {
     if (this.state === 'recording') this.cancel();
     clearTimeout(this.idleTimer);
     await this.open();
@@ -144,7 +146,10 @@ export class MicRecorder {
         const db = rmsDb(block);
         // Track the noise floor: follow it down fast, up slowly.
         noiseDb = noiseDb == null ? db : db < noiseDb ? db : noiseDb + 0.04;
-        const isSpeech = db > Math.max(noiseDb + 10, -55);
+        // Relative to the room, down to very quiet voices (Parkinson's speech is
+        // often soft, and the browser's auto gain is off): a fixed -55 dB floor
+        // cut quiet phrases short.
+        const isSpeech = db > Math.max(noiseDb + 8, -70);
         onLevel?.(Math.max(0, Math.min(1, (db + 60) / 50)), isSpeech);
         if (isSpeech) {
           speechRun += blockMs;
@@ -168,6 +173,7 @@ export class MicRecorder {
       }
       source.connect(node);
       node.connect(mute);
+      onStart?.();
     });
   }
 

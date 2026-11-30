@@ -156,7 +156,7 @@ export function renderHome(root) {
     if (s === 'listening') {
       micLabel.textContent = t('tapToFinish');
       micSub.textContent = '';
-      status.textContent = t('listening');
+      status.textContent = '…';
       live.textContent = '';
       pipeline.hidden = true;
     }
@@ -194,6 +194,7 @@ export function renderHome(root) {
     try {
       rec = await recorder.record({
         silenceMs: profile.settings.pauseMs,
+        onStart: () => (status.textContent = t('listening')),
         onLevel: (lvl, speaking) => {
           ring.style.setProperty('--level', lvl.toFixed(2));
           ring.classList.toggle('speaking', speaking);

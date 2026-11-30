@@ -5,7 +5,7 @@ import { setChildren, h, icon, toast } from '../ui.js';
 import { app, go } from '../state.js';
 import { profile } from '../profile.js';
 import { recorder } from '../audio/recorder.js';
-import { extractFeatures, qualityCheck, SR } from '../audio/dsp.js';
+import { extractFeatures, isQuiet, qualityCheck, SR } from '../audio/dsp.js';
 import { encodeWav } from '../audio/wav.js';
 import { api } from '../api.js';
 import { BrowserASR, speak, stopSpeaking } from '../speech.js';
@@ -117,7 +117,7 @@ export function renderTeach(root, params = {}) {
     busy = true;
     stopSpeaking();
     recBtn.classList.add('recording');
-    status.textContent = t('listening');
+    status.textContent = '…';
     let asr = null;
     if (!api.cloudStt && profile.settings.browserAsr && BrowserASR.supported()) {
       asr = new BrowserASR();
@@ -128,6 +128,7 @@ export function renderTeach(root, params = {}) {
       rec = await recorder.record({
         silenceMs: Math.min(profile.settings.pauseMs, 2200),
         maxMs: 10000,
+        onStart: () => (status.textContent = t('listening')),
         onLevel: (lvl) => ring.style.setProperty('--level', lvl.toFixed(2)),
       });
     } catch (err) {
@@ -213,6 +214,7 @@ export function renderTeach(root, params = {}) {
     updateDots();
     updateProgress();
     if (got < reps) status.textContent = say('onceMore');
+    if (isQuiet(analysis)) status.textContent = `${status.textContent} ${say('tooQuiet')}`;
     return true;
   }
 

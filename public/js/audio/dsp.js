@@ -240,6 +240,11 @@ export const MAX_PAUSE_MS = 150;
 // re-measured from their audio (profile.js), so old and new features never mix.
 export const FEATURE_VERSION = 3;
 
+// Quiet but usable: accepted, with a gentle hint to speak up or come closer.
+export function isQuiet(a) {
+  return a.peakDb < -42;
+}
+
 // A phrase should take seconds, not minutes, even when spoken slowly.
 export const MAX_PHRASE_MS = 12000;
 
@@ -249,7 +254,7 @@ export const MAX_PHRASE_MS = 12000;
 export function qualityCheck(a) {
   // Low dynamic range alone is not silence: a tightly cropped clip of loud
   // speech has almost no quiet part to measure noise from.
-  if (a.speechMs < 80 || a.peakDb < -55 || (a.snrDb < 6 && a.peakDb < -35)) return 'silence';
+  if (a.speechMs < 80 || a.peakDb < -65 || (a.snrDb < 6 && a.peakDb < -35)) return 'silence';
   if (a.keptMs > MAX_PHRASE_MS) return 'long';
   if (a.clippedRatio > 0.08) return 'loud';
   if (a.snrDb < 10 && a.noiseDb > -42) return 'noisy';
