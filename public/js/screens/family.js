@@ -145,8 +145,11 @@ export function renderFamily(root, params = {}) {
           { class: 'phrase-row' },
           h('span', { class: 'phrase-icon', 'aria-hidden': 'true' }, p.icon || '💬'),
           h('span', { class: 'phrase-main' }, h('span', { dir: L.rtl ? 'rtl' : 'auto' }, p.text), p.meaning ? h('span', { class: 'muted small' }, p.meaning) : null),
-          h('span', { class: `count${recs.length ? '' : ' none'}` }, `${recs.length} 🎙`),
-          last ? h('button', { class: 'icon-btn', 'aria-label': 'Play my recording', onclick: () => playBlob(last.audio) }, icon('play', 18)) : null,
+          h(
+            'span',
+            { class: 'phrase-actions' },
+            h('span', { class: `count${recs.length ? '' : ' none'}` }, `${recs.length} 🎙`),
+            last ? h('button', { class: 'icon-btn', 'aria-label': 'Play my recording', onclick: () => playBlob(last.audio) }, icon('play', 18)) : null,
           h('button', { class: 'icon-btn', 'aria-label': 'Teach this phrase', onclick: () => go('teach', { phraseId: p.id, returnTo: 'family' }) }, icon('mic', 18)),
           recs.length
             ? h(
@@ -193,6 +196,7 @@ export function renderFamily(root, params = {}) {
                 icon('trash', 18)
               )
             : null
+          )
         );
       })
     );

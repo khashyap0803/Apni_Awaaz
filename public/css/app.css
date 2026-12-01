@@ -1400,10 +1400,17 @@ ul.plain li {
 }
 .phrase-row {
   display: flex;
+  flex-wrap: wrap; /* on a phone the buttons move under the phrase instead of squeezing it */
   align-items: center;
   gap: 8px;
   padding: 8px 0;
   border-bottom: 1px solid var(--border);
+}
+.phrase-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
 }
 .phrase-icon {
   font-size: 1.3rem;
@@ -1411,7 +1418,7 @@ ul.plain li {
   text-align: center;
 }
 .phrase-main {
-  flex: 1;
+  flex: 1 1 180px;
   display: flex;
   flex-direction: column;
   min-width: 0;

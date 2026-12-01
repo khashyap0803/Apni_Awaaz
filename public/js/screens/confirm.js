@@ -342,7 +342,7 @@ function explain(r) {
       h('h3', null, '4 · Meaning (LLM)'),
       r.llm
         ? h('p', null, `"${r.llm.best_guess}" · ${pct(r.llm.confidence)}${r.llm.note ? ` · ${r.llm.note}` : ''}`, h('br'), h('span', { class: 'muted small' }, r.llmModel || ''))
-        : h('p', { class: 'muted small' }, 'Not used (GROQ_API_KEY not set, or offline). Apni Awaaz still works without it.')
+        : h('p', { class: 'muted small' }, llmSkipText(r.llmSkipped))
     )
   );
 
@@ -355,6 +355,12 @@ function explain(r) {
     )
   );
   return h('div', { class: 'explain-body' }, rows);
+}
+
+function llmSkipText(reason) {
+  if (reason === 'not needed, already sure') return 'Not needed: your sound model and history were already sure.';
+  if (reason === 'no words to interpret') return 'Not used: speech-to-text heard no words to interpret.';
+  return 'Not used (GROQ_API_KEY not set, or offline). Apni Awaaz still works without it.';
 }
 
 function label(r, phraseId) {

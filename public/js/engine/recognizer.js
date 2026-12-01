@@ -146,10 +146,15 @@ export async function recognize(input, { lang, onStage = () => {} }) {
   const prelim = fuse({ phrases, acoustic: result.acoustic, text: result.text, prior });
   const needLlm = llmNeeded(prelim);
   const hasWords = hasWordsToInterpret(result.transcripts);
+  // Why the LLM was left out, for the "how it understood this" panel.
+  const skipLlm = (reason) => {
+    result.llmSkipped = reason;
+    onStage('llm', 'skip', { reason });
+  };
   if (api.llm && !needLlm) {
-    onStage('llm', 'skip', { reason: 'not needed, already sure' });
+    skipLlm('not needed, already sure');
   } else if (api.llm && !hasWords) {
-    onStage('llm', 'skip', { reason: 'no words to interpret' });
+    skipLlm('no words to interpret');
   } else if (api.llm) {
     onStage('llm', 'run');
     const t = performance.now();
@@ -165,7 +170,7 @@ export async function recognize(input, { lang, onStage = () => {} }) {
       result.errors.push({ engine: 'llm', error: String(err.message || err) });
       onStage('llm', 'fail', { error: String(err.message || err) });
     }
-  } else onStage('llm', 'skip', { reason: api.online ? 'key not set' : 'offline' });
+  } else skipLlm(api.online ? 'key not set' : 'offline');
 
   // 6: fusion
   const fused = fuse({ phrases, acoustic: result.acoustic, text: result.text, llm: result.llm, prior });
